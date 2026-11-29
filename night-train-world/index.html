@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nightline — 3D City Rail</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070d18;font-family:Inter,system-ui,Arial}canvas{display:block}
+#hud{position:fixed;inset:0;pointer-events:none;color:#eaf4ff}
+.top{position:absolute;top:20px;left:22px;text-shadow:0 2px 16px #000}
+.kicker{font-size:10px;letter-spacing:.28em;color:#74d8ff;font-weight:800}
+h1{font-size:clamp(22px,4vw,38px);letter-spacing:.04em;margin:6px 0 2px;font-weight:750}
+.sub{font-size:12px;color:#a8bfd3;letter-spacing:.08em}
+.panel{position:absolute;right:18px;top:18px;background:#071321b8;border:1px solid #77cfff38;border-radius:14px;padding:12px 14px;backdrop-filter:blur(12px);font-size:11px;min-width:154px}
+.panel b{display:block;color:#77ddff;letter-spacing:.14em;font-size:9px;margin-bottom:8px}
+.metric{display:flex;justify-content:space-between;gap:20px;color:#9fb4c7;margin:5px 0}.metric span:last-child{color:#f1f8ff}
+.controls{position:absolute;bottom:20px;left:50%;transform:translateX(-50%);display:flex;gap:8px;pointer-events:auto;white-space:nowrap}
+button{border:1px solid #7bd8ff55;background:#071827dd;color:#eaf8ff;border-radius:999px;padding:10px 15px;font-size:11px;letter-spacing:.08em;cursor:pointer;backdrop-filter:blur(12px)}
+button:hover,button.active{background:#0d4560;border-color:#74ddff}
+.hint{position:absolute;bottom:22px;right:22px;color:#91a9bd;font-size:10px;text-align:right;line-height:1.7}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#070d18;color:#9bdfff;letter-spacing:.2em;font-size:12px;z-index:4;transition:opacity .8s}
+@media(max-width:650px){.panel{top:auto;bottom:75px;right:10px;transform:scale(.86);transform-origin:bottom right}.top{top:14px;left:14px}.hint{display:none}.controls{bottom:14px}button{padding:9px 12px;font-size:10px}}
+</style>
+</head>
+<body>
+<div id="loading">ASSEMBLING NIGHTLINE CITY…</div>
+<div id="hud">
+ <div class="top"><div class="kicker">AUTONOMOUS METROPOLITAN RAIL</div><h1>NIGHTLINE</h1><div class="sub">RIVERFRONT DISTRICT · 23:48 LOCAL</div></div>
+ <div class="panel"><b>LIVE SYSTEMS</b><div class="metric"><span>TRAIN</span><span>IN SERVICE</span></div><div class="metric"><span>TRACK</span><span>ELEVATED</span></div><div class="metric"><span>ROAD TRAFFIC</span><span>ACTIVE</span></div><div class="metric"><span>WEATHER</span><span>HAZE / CLEAR</span></div></div>
+ <div class="controls"><button id="pause">Ⅱ PAUSE</button><button id="camera" class="active">CAMERA: CINEMATIC</button><button id="lights">CITY LIGHTS: ON</button></div>
+ <div class="hint">DRAG TO ORBIT · SCROLL TO ZOOM<br>CLICK CAMERA TO CHANGE VIEW</div>
+</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x091321);scene.fog=new THREE.FogExp2(0x111c2b,.0085);
+const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,700);camera.position.set(82,65,105);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.22;document.body.appendChild(renderer.domElement);
+const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,8,0);controls.enableDamping=true;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=28;controls.maxDistance=210;
+scene.add(new THREE.HemisphereLight(0x9bc8ed,0x17202c,1.25));
+const moon=new THREE.DirectionalLight(0x8dbbff,2.0);moon.position.set(-65,100,-40);moon.castShadow=true;moon.shadow.mapSize.set(2048,2048);moon.shadow.camera.left=-120;moon.shadow.camera.right=120;moon.shadow.camera.top=120;moon.shadow.camera.bottom=-120;scene.add(moon);
+const warm=new THREE.PointLight(0xffa45d,95,150);warm.position.set(25,32,15);scene.add(warm);
+const mat=(color,rough=.8,metal=0)=>new THREE.MeshStandardMaterial({color,roughness:rough,metalness:metal});
+const ground=mat(0x101a25),concrete=mat(0x596575),dark=mat(0x202d3a),roadMat=mat(0x17212c),railMat=mat(0x9aaab7,.28,.85),glass= new THREE.MeshStandardMaterial({color:0x142b40,metalness:.65,roughness:.22});
+const boxGeo=new THREE.BoxGeometry(1,1,1);
+function cube(parent,x,y,z,sx,sy,sz,m){const o=new THREE.Mesh(boxGeo,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=sy>2;o.receiveShadow=true;parent.add(o);return o}
+cube(scene,0,-1.5,0,260,2,260,ground);
+// River running across the district
+const water=new THREE.Mesh(new THREE.PlaneGeometry(250,38,1,1),new THREE.MeshStandardMaterial({color:0x123b55,roughness:.19,metalness:.45,transparent:true,opacity:.94}));water.rotation.x=-Math.PI/2;water.position.set(0,-.35,-18);scene.add(water);
+for(let i=0;i<14;i++){const line=new THREE.Mesh(new THREE.BoxGeometry(240,.025,.07),new THREE.MeshBasicMaterial({color:0x397b9b,transparent:true,opacity:.16}));line.position.set(0,-.28,-35+i*2.5);scene.add(line)}
+// Road grid and street lamps
+for(let x=-100;x<=100;x+=25){cube(scene,x,.03,0,7,.08,220,roadMat);for(let z=-95;z<=95;z+=24){cube(scene,x,.09,z,7,.025,1.1,mat(0x66727c))}}
+for(let z=-100;z<=100;z+=25){cube(scene,0,.035,z,220,.08,6,roadMat)}
+const lampMat=new THREE.MeshStandardMaterial({color:0xffd49a,emissive:0xffa94e,emissiveIntensity:2});
+for(let x=-95;x<=95;x+=19)for(let z=-90;z<=90;z+=30){if(Math.abs(x)<15)continue;const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);cube(g,0,3,0,.22,6,.22,dark);const arm=cube(g,1,5.8,0,2,.13,.13,dark);const bulb=new THREE.Mesh(new THREE.SphereGeometry(.22,8,8),lampMat);bulb.position.set(2,5.7,0);g.add(bulb);}
+// Buildings with lit window grids
+let seed=47;const rnd=()=>{seed=(seed*1664525+1013904223)>>>0;return seed/4294967296};
+const windowMats=[0xffbd72,0x8adfff,0x496d9b,0xffe0a3].map(c=>new THREE.MeshBasicMaterial({color:c}));
+for(let gx=-5;gx<=5;gx++)for(let gz=-4;gz<=4;gz++){
+ const x=gx*19+(rnd()-.5)*5,z=gz*19+(rnd()-.5)*5;if(Math.abs(z+18)<26||Math.abs(x)<11)continue;
+ const w=8+rnd()*8,d=8+rnd()*8,h=9+rnd()*48;
+ const bmat=new THREE.MeshStandardMaterial({color:new THREE.Color().setHSL(.57+rnd()*.08,.18,.12+rnd()*.1),roughness:.72,metalness:.22});
+ const b=cube(scene,x,h/2,z,w,h,d,bmat);
+ // facade glass bands and warm window panels
+ for(let yy=3;yy<h-2;yy+=3.2){for(let xx=-w/2+1.2;xx<w/2-0.5;xx+=2.1){
+  if(rnd()>.34){const wm=windowMats[Math.floor(rnd()*windowMats.length)];const win=cube(scene,x+xx,yy,z+d/2+.035,1.05,1.35,.06,wm);win.castShadow=false}
+ }}
+ if(h>38){cube(scene,x,h+1,z,w*.45,2,d*.45,glass);const beacon=new THREE.PointLight(0x4abaff,8,25);beacon.position.set(x,h+4,z);scene.add(beacon)}
+}
+// Elevated railway alignment: diagonal across riverfront city
+const curve=new THREE.CatmullRomCurve3([new THREE.Vector3(-105,14,-75),new THREE.Vector3(-60,14,-43),new THREE.Vector3(-20,14,-13),new THREE.Vector3(25,14,18),new THREE.Vector3(65,14,48),new THREE.Vector3(108,14,78)]);
+const pts=curve.getPoints(220);
+const deckGeo=new THREE.BufferGeometry().setFromPoints(pts);
+const deck=new THREE.Mesh(new THREE.TubeGeometry(curve,220,1.35,8,false),concrete);deck.position.y=-.4;scene.add(deck);
+const railOffset=1.05;
+for(const side of [-1,1]){const points=pts.map((p,i)=>{const tangent=curve.getTangent(i/220);const sideVec=new THREE.Vector3(-tangent.z,0,tangent.x).normalize().multiplyScalar(side*railOffset);return p.clone().add(sideVec).add(new THREE.Vector3(0,.95,0))});const rg=new THREE.BufferGeometry().setFromPoints(points);const rail=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points),220,.13,8,false),railMat);scene.add(rail)}
+// sleepers and support piers
+for(let i=3;i<218;i+=3){const p=curve.getPoint(i/220),t=curve.getTangent(i/220),angle=Math.atan2(t.z,t.x);const sleeper=cube(scene,p.x,p.y+.15,p.z,3.8,.24,.72,mat(0x343b43));sleeper.rotation.y=-angle}
+for(let i=8;i<218;i+=13){const p=curve.getPoint(i/220);cube(scene,p.x,6.3,p.z,2.1,13,.95,concrete);cube(scene,p.x,12.5,p.z,5,.65,2.5,concrete)}
+// Stations on the viaduct
+for(const t of [.28,.72]){const p=curve.getPoint(t);cube(scene,p.x,16,p.z,18,.7,7,mat(0x263b4c,.35,.4));cube(scene,p.x,19,p.z,13,5,5,new THREE.MeshStandardMaterial({color:0x1a3b50,metalness:.4,roughness:.2,transparent:true,opacity:.8}));for(let k=-5;k<=5;k+=2)cube(scene,p.x+k,21.7,p.z,1.1,.12,5,lampMat)}
+// Train consists of locomotive + 4 passenger cars, aligned to curve tangent
+const train=new THREE.Group();scene.add(train);
+const trainCars=[];const bodyMat=new THREE.MeshStandardMaterial({color:0xdce9f0,metalness:.48,roughness:.27});const stripeMat=new THREE.MeshStandardMaterial({color:0x16a8d4,metalness:.35,roughness:.28,emissive:0x063b56});
+function makeCar(index){const g=new THREE.Group();train.add(g);const isEngine=index===0;cube(g,0,1.65,0,isEngine?10:9.5,2.7,3.5,bodyMat);cube(g,0,2.45,0,isEngine?7:8.8,.22,3.58,stripeMat);cube(g,3.5,1.2,0,1.3,.55,3.55,bodyMat);
+ for(let side of [-1,1]){for(let x=-3.6;x<=3.61;x+=1.45){const win=cube(g,x,2.05,side*1.79,.9,.85,.045,new THREE.MeshStandardMaterial({color:0x153a53,emissive:0x4b9fc4,emissiveIntensity:.75,metalness:.35,roughness:.18}));}
+  for(let x of [-3,3]){const bogie=cube(g,x,.65,side*.0,1.6,.55,2.5,dark);for(let wx of [-.48,.48]){const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.42,.42,.22,16),mat(0x151c23,.5,.7));wheel.rotation.z=Math.PI/2;wheel.position.set(x+wx,.35,side*1.5);g.add(wheel)}}
+ }
+ for(let side of [-1,1]){const lamp=new THREE.PointLight(0x6adfff,isEngine?18:3,20);lamp.position.set(isEngine?4.9:4.5,1.3,side*.8);g.add(lamp)}
+ trainCars.push(g);return g}
+for(let i=0;i<5;i++)makeCar(i);
+const headlight=new THREE.SpotLight(0x9feaff,100,55,Math.PI/7,.4,1.5);headlight.position.set(0,3,0);train.add(headlight);headlight.target.position.set(12,0,0);train.add(headlight.target);
+// Moving traffic beneath the railway
+const traffic=[];
+for(let i=0;i<34;i++){const g=new THREE.Group();scene.add(g);const color=[0x1c89b5,0xb7c4ce,0xb36a43,0x202a39,0x7b9a8e][i%5];cube(g,0,.75,0,3.6,1.15,1.8,mat(color,.35,.45));cube(g,.45,1.45,0,1.75,.55,1.55,glass);for(let side of [-1,1]){const lamp=cube(g,1.84,.78,side*.55,.12,.24,.3,lampMat);const tail=cube(g,-1.84,.75,side*.55,.12,.22,.3,new THREE.MeshBasicMaterial({color:0xff3228}))}g.userData={offset:rnd()*220-110,lane:(i%2?1:-1),z:(Math.floor(i/2)%7-3)*25,speed:3+rnd()*5};traffic.push(g)}
+// Riverfront promenades and bridge lighting
+for(let side of [-1,1]){cube(scene,0,.25,-18+side*21,240,.5,2.5,concrete)}
+for(let i=-110;i<=110;i+=8){const p=new THREE.PointLight(0x45bfff,2.5,12);p.position.set(i,1,-18+22);scene.add(p)}
+let clock=new THREE.Clock(),paused=false,lightsOn=true,cinematic=true,elapsed=0;
+const camA=new THREE.Vector3(82,65,105),camB=new THREE.Vector3(-95,38,65);
+document.getElementById('pause').onclick=()=>{paused=!paused;document.getElementById('pause').textContent=paused?'▶ RESUME':'Ⅱ PAUSE'};
+document.getElementById('camera').onclick=()=>{cinematic=!cinematic;document.getElementById('camera').textContent=cinematic?'CAMERA: CINEMATIC':'CAMERA: FREE';document.getElementById('camera').classList.toggle('active',cinematic);controls.enabled=!cinematic};
+document.getElementById('lights').onclick=()=>{lightsOn=!lightsOn;scene.traverse(o=>{if(o.material?.emissive&&o.material!==stripeMat)o.material.emissiveIntensity=lightsOn?1.5:0});document.getElementById('lights').textContent='CITY LIGHTS: '+(lightsOn?'ON':'DIMMED')};
+function animate(){requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);if(!paused)elapsed+=dt;
+ const t=((elapsed*0.026)%1);const base=curve.getPoint(t);const tangent=curve.getTangent(t).normalize();train.position.copy(base);train.rotation.y=Math.atan2(-tangent.z,tangent.x);
+ trainCars.forEach((c,i)=>{c.position.x=-i*10.3});
+ traffic.forEach(v=>{if(!paused){v.userData.offset+=dt*v.userData.speed*v.userData.lane;if(v.userData.offset>110)v.userData.offset=-110;if(v.userData.offset<-110)v.userData.offset=110;}v.position.set(v.userData.offset,.05,v.userData.z);v.rotation.y=v.userData.lane>0?0:Math.PI});
+ if(cinematic){const a=elapsed*.045;camera.position.set(80*Math.cos(a)+8,49+7*Math.sin(a*.7),94*Math.sin(a)+28);controls.target.lerp(new THREE.Vector3(base.x,10,base.z),.018)}else controls.update();
+ controls.update();renderer.render(scene,camera)}
+animate();document.getElementById('loading').style.opacity='0';setTimeout(()=>document.getElementById('loading').remove(),900);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+</script></body></html>
