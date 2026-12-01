@@ -1,6 +1,6 @@
 # Curated Agent Skills Index
 
-**Installed skills: 125.** Skills are stored in this repository, not in temporary Colab storage.
+**Installed skills: 124.** Skills are stored in this repository, not in temporary Colab storage.
 
 ## Automatic use
 
@@ -10,7 +10,7 @@ Read the root AGENTS.md first. Select only relevant skills for each task; do not
 
 ### gamedev — 79 skills
 - Source: https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git
-- Pinned source commit: c6ca6c41c839b68319ffc08430b99ab768debc32
+- Pinned source commit: 93d39af1870675611f2542b4aa417cd42b2314a0
 
 - ai-behavior-trees-utility-ai
 - audio-design

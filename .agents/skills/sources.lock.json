@@ -2,7 +2,7 @@
   {
     "source": "gamedev",
     "url": "https://github.com/gamedev-skills/awesome-gamedev-agent-skills.git",
-    "commit": "c6ca6c41c839b68319ffc08430b99ab768debc32",
+    "commit": "93d39af1870675611f2542b4aa417cd42b2314a0",
     "skills": [
       "ai-behavior-trees-utility-ai",
       "audio-design",
