@@ -1,0 +1,42 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "LED counting project checkpoint",
+  "type": "object",
+  "required": ["schema_version", "project", "repository", "assets", "pipeline_state", "next_action"],
+  "properties": {
+    "schema_version": {"const": "1.0.0"},
+    "project": {"const": "LED_Counting_IMG_8400"},
+    "repository": {"const": "ahnafalzaeem2k13/universal-workspace"},
+    "git_commit": {"type": ["string", "null"]},
+    "last_updated_utc": {"type": ["string", "null"], "format": "date-time"},
+    "assets": {
+      "type": "object",
+      "properties": {
+        "raw_image": {
+          "type": "object",
+          "required": ["filename", "drive_file_id", "size_bytes"],
+          "properties": {
+            "filename": {"const": "IMG_8400.JPG"},
+            "drive_file_id": {"type": "string"},
+            "size_bytes": {"type": "integer", "minimum": 0},
+            "md5": {"type": ["string", "null"]},
+            "sha256_local": {"type": ["string", "null"]},
+            "parent_id": {"type": ["string", "null"]},
+            "immutable": {"const": true}
+          }
+        },
+        "legacy_checkpoint": {"type": "object"},
+        "annotated_preview": {"type": "object"}
+      }
+    },
+    "pipeline_state": {
+      "type": "object",
+      "properties": {
+        "stage": {"type": "string"},
+        "verified_count": {"type": ["integer", "null"], "minimum": 0},
+        "detection_params": {"type": "object"}
+      }
+    },
+    "next_action": {"type": "string"}
+  }
+}
