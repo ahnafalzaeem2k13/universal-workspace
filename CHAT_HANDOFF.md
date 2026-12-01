@@ -24,3 +24,10 @@ This project has a durable private Drive checkpoint. Treat it as authoritative; 
 
 ## New-chat prompt
 Resume the IMG_8400 LED project from the private Google Drive checkpoint.json. Do not restart or repeat completed steps. First verify the checkpoint and existing Colab runtime/session with compact outputs only. Preserve the original. Continue only the next incomplete task. Never print Base64, image bytes, full JSON, or large logs into chat. Save a compact Drive checkpoint after each stage and stop safely with a handoff prompt before the conversation limit.
+## Live recovery check — 2026-12-01
+- Drive checkpoint.json confirms the project deliverables are complete; do not redo the original transfer or annotation.
+- A newly listed Colab runtime was found: runtimes/r-86df5d07-4035-4d2f-901e-6c3d0472683f (CPU standard).
+- A new session was opened for this chat. It is a fresh kernel, not the old checkpoint runtime/session.
+- Its /content/IMG_8400_RECOVERED_ORIGINAL.JPG is only 3,000,000 bytes. This is incomplete and MUST NOT be trusted, processed, or promoted. The verified original is 4,189,730 bytes with SHA-256 recorded in private Drive checkpoint.json.
+- Runtime/session identifiers and transient status belong in the private Drive checkpoint, not this public repository. Runtime proxy tokens are short-lived and must never be stored in GitHub or Drive.
+- New-chat recovery must check Drive checkpoint first, then list/reuse runtimes. If the checkpoint runtime is gone, use the verified Drive source as the authority; never mistake a similarly named local file for the verified original.
