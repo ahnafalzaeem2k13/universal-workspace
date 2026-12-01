@@ -45,3 +45,34 @@ print(ds.find_files_by_name("IMG_8400.JPG"))
 
 ## Current known state
 The live checkpoint is authoritative. Do not infer missing IDs, checksums, counts, parameters or commit SHAs from this document.
+
+
+## Verified recovery update — 2026-12-01
+
+The original image transfer problem is solved for the current workflow. The authenticated Workspace Drive connector can relay the binary to the existing Colab session in bounded Base64 chunks; the bytes are decoded and written in Colab, never pasted into the conversation. A previous incomplete local file must not be trusted just because Pillow can open it.
+
+The latest private Drive checkpoint records:
+- Original downloaded byte count exactly matched Drive metadata: 4,189,730 bytes.
+- SHA-256 was independently computed in Colab and stored in the private checkpoint.
+- Pillow integrity verification passed; source is JPEG, 4032 × 3024, RGB.
+- Original Drive file was never modified; the incomplete prior local copy was retained separately.
+- The source image was visually inspected directly. Manual review supports 56 physical LED lens elements; a small central plastic/screw reflection is not an LED. OpenCV Hough results varied with thresholds and were treated only as a cross-check, not as the final count.
+- A numbered 56-marker annotation already exists in Drive, plus a verified-copy title. The private checkpoint stores their exact Drive IDs.
+
+## Reliable binary relay (chat-context safe)
+
+1. Fetch the exact Drive binary using the connected Drive file action.
+2. Keep its Base64 payload inside the tool orchestration layer; do not emit it as chat text.
+3. Send fixed-size chunks to the existing Colab session, appending decoded bytes to a temporary file.
+4. Verify exact expected byte count, SHA-256, image dimensions and Pillow `verify()`.
+5. Atomically promote the verified temporary file to the working source path. Preserve any previous unverified local file under a separate name.
+6. Return only compact metadata (bytes, hash, dimensions, pass/fail) to ChatGPT.
+7. Update the private Drive checkpoint after each completed stage. A new chat resumes from that checkpoint, not from chat history.
+
+## Context-limit resilience
+
+- Keep the private Drive JSON checkpoint authoritative; keep only the resume protocol and reusable code in this public repository.
+- Every stage must be idempotent: check the verified output and checkpoint before running it again.
+- Tool output should be compact; never return Base64, full directory listings, or long Hough candidate arrays.
+- Persist the next action and all exact runtime/session identifiers in the private checkpoint.
+- If a conversation ends, open a new one and read the private checkpoint. Do not restart the project or create another Colab runtime if the recorded runtime still exists.
