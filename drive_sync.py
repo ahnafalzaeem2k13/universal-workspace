@@ -262,11 +262,19 @@ class DriveSync:
         existing_file_id: str | None = None,
         local_path: str = "/content/checkpoint.json",
     ) -> dict[str, Any]:
-        """Write local JSON atomically, then create/update its Drive blob.
+        """Write local JSON atomically, then update an existing Drive blob.
 
-        For first creation, pass no existing_file_id. Save the returned file_id
-        in the caller's state before the next update to avoid duplicate files.
+        For a personal My Drive folder, an existing user-owned file ID is
+        required: standalone service accounts have no Drive storage quota and
+        cannot own files. Create the checkpoint through the user's Drive
+        account/MCP first, then pass its ID here.
         """
+        if not existing_file_id:
+            raise ValueError(
+                "existing_file_id is required for a service account writing to "
+                "personal My Drive. Pre-create checkpoint.json as the user, then "
+                "update that existing file. Service accounts cannot own My Drive files."
+            )
         data = dict(checkpoint)
         data["last_updated_utc"] = datetime.now(timezone.utc).isoformat()
         target = Path(local_path)
