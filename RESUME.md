@@ -76,3 +76,15 @@ The latest private Drive checkpoint records:
 - Tool output should be compact; never return Base64, full directory listings, or long Hough candidate arrays.
 - Persist the next action and all exact runtime/session identifiers in the private checkpoint.
 - If a conversation ends, open a new one and read the private checkpoint. Do not restart the project or create another Colab runtime if the recorded runtime still exists.
+
+
+## Deliverable completion — 2026-12-01
+
+The LED-counting recovery milestone is complete:
+- Original source: retrieved from Drive, exact byte count verified, SHA-256 recorded in the private checkpoint, and JPEG integrity passed.
+- Manual visual audit on the recovered 4032 × 3024 source: **56 physical LED lens elements**. The tiny central plastic/screw reflection is excluded.
+- Full-resolution numbered annotation: 4032 × 3024 WebP, 56 labels, uploaded to the same private Drive project folder. Exact Drive ID, byte size and SHA-256 are stored only in the private checkpoint.
+- The original Drive source was not modified.
+- The prior incomplete 2.1 MB local file remains preserved separately.
+
+The next chat should read the private Drive checkpoint first. It should not repeat the original download, setup, or annotation creation. Optional follow-up is detector improvement and validation against the visually audited 56-count image.
