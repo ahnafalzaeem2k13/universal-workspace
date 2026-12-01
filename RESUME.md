@@ -22,13 +22,16 @@ Install dependencies:
 !pip -q install google-api-python-client google-auth
 ```
 
-Add the service-account JSON text as Colab Secret `GCP_SERVICE_ACCOUNT_JSON`, enable notebook access, enable the Drive API in the Google Cloud project, and share only the required project folder with the service-account email. The service account has no automatic access to a user's My Drive.
+Add the service-account JSON text as Colab Secret `GCP_SERVICE_ACCOUNT_JSON`, enable notebook access, enable the Drive API in the Google Cloud project, and share only the required project folder with the service-account email. A standalone service account has no Drive storage quota and cannot own files. For this personal My Drive workflow, pre-create output files as the user (for example through Workspace Drive MCP), then pass their existing file IDs to the service account for updates. Use user OAuth instead if the service account must create new files. Personal Gmail accounts cannot create Shared Drives. See Google's [service-account storage guidance](https://developers.google.com/workspace/drive/api/guides/about-shareddrives).
 
 Then:
 ```python
 from drive_sync import DriveSync
 ds = DriveSync()
 print(ds.find_files_by_name("IMG_8400.JPG"))
+# For My Drive checkpoint updates, pass the pre-created checkpoint file ID:
+# ds.save_checkpoint(state, folder_id=PROJECT_FOLDER_ID,
+#                    existing_file_id=CHECKPOINT_FILE_ID)
 ```
 
 ## Cold-start procedure
