@@ -1,21 +1,28 @@
 {
   "schema_version": 1,
   "task_id": "T-20261203-01",
-  "status": "setup",
+  "status": "partially_verified",
   "updated_at": "2026-12-03",
   "completed": [
     "Confirmed GitHub repository access and push permission",
     "Confirmed Colab subscription tier is FREE",
     "Confirmed no Colab runtime is currently listed",
-    "Confirmed standard CPU and T4 standard GPU are marked eligible by runtime-spec listing"
+    "Confirmed standard CPU and T4 standard GPU are marked eligible by runtime-spec listing",
+    "Created free standard CPU runtime runtimes/universal-workspace-cpu",
+    "Executed Colab self-test: Python 3.13.18 and Git available",
+    "Verified Colab can read the public GitHub repository with git ls-remote"
   ],
-  "next_action": "Create or reuse a free Colab runtime, run a short environment self-test, then verify Drive mount and GitHub access without exposing tokens.",
+  "next_action": "Authorize Google Drive in a user-visible Colab notebook/session, then test write/read of a small checkpoint file; keep GitHub connector as the canonical commit path until Colab push credentials are explicitly configured.",
   "artifacts": [],
   "verification": {
     "github_repo": "verified",
     "colab_tier": "free",
-    "drive_mount": "not_tested",
-    "github_from_colab": "not_tested"
+    "drive_mount": "not_mounted",
+    "github_from_colab": "not_tested",
+    "colab_runtime": "verified",
+    "python": "verified",
+    "public_github_read": "verified",
+    "github_write_from_colab": "not_tested"
   },
   "notes": [
     "Existing repository contains the VYBE project; preserve it.",
