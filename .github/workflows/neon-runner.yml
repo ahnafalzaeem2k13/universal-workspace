@@ -1,0 +1,49 @@
+name: Render NEON RUNNER
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'projects/neon-runner/**'
+      - '.github/workflows/neon-runner.yml'
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+      - name: Render 3D animation
+        run: |
+          blender -b --python projects/neon-runner/scene.py
+      - name: Create original soundtrack
+        run: |
+          python3 - <<'PY'
+          import wave, math, struct
+          sr=44100; dur=8; f=wave.open('projects/neon-runner/render/score.wav','w')
+          f.setnchannels(2); f.setsampwidth(2); f.setframerate(sr)
+          for i in range(sr*dur):
+              t=i/sr
+              fade=min(1,t/1.2,(dur-t)/1.2)
+              bass=math.sin(2*math.pi*(55+3*math.sin(t*.7))*t)*.16
+              pulse=math.sin(2*math.pi*110*t)*(.045*(.5+.5*math.sin(t*math.pi*2)))
+              pad=sum(math.sin(2*math.pi*q*t)*a for q,a in [(110,.035),(164.81,.025),(220,.02),(329.63,.012)])
+              v=max(-1,min(1,(bass+pulse+pad)*fade))
+              s=int(v*32767); f.writeframesraw(struct.pack('<hh',s,s))
+          f.close()
+          PY
+      - name: Encode MP4
+        run: |
+          ffmpeg -y -framerate 24 -i projects/neon-runner/render/frame_%04d.png -i projects/neon-runner/render/score.wav -c:v libx264 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest -movflags +faststart NEON_RUNNER.mp4
+      - name: Verify video
+        run: |
+          ffprobe -v error -show_entries format=duration -show_entries stream=codec_name,width,height -of json NEON_RUNNER.mp4
+          test $(find projects/neon-runner/render -name 'frame_*.png' | wc -l) -eq 192
+      - uses: actions/upload-artifact@v4
+        with:
+          name: neon-runner-master
+          path: |
+            NEON_RUNNER.mp4
+            projects/neon-runner/render/NEON_RUNNER.blend
