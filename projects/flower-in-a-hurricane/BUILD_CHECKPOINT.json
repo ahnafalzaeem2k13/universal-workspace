@@ -62,9 +62,18 @@
       ],
       "bytes": 1366758,
       "status": "rendered"
+    },
+    {
+      "file": "out/segments/part_04.mp4",
+      "range_seconds": [
+        12,
+        15
+      ],
+      "bytes": 943296,
+      "status": "rendered"
     }
   ],
-  "next_action": "Render segment 4: seconds 12–15.",
+  "next_action": "Render final segment: seconds 15–18.",
   "limitations": [
     "Google Drive is not mounted in the MCP-managed runtime; a user-authorized Colab notebook is provided to copy deliverables into Drive."
   ],
