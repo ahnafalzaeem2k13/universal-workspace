@@ -423,17 +423,18 @@ class Film:
         sheet.save(path,quality=88,optimize=True)
         print(f"PREVIEW={path}",flush=True)
 
-    def render(self,path,seconds=DURATION,fps=FPS):
+    def render(self,path,seconds=DURATION,fps=FPS,start_seconds=0.0):
         silent=str(Path(path).with_name("picture_only.mp4"))
         cmd=["ffmpeg","-y","-hide_banner","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24",
              "-s",f"{W}x{H}","-r",str(fps),"-i","-","-an","-c:v","libx264","-preset","veryfast",
              "-crf","19","-pix_fmt","yuv420p","-movflags","+faststart",silent]
+        Path(path).parent.mkdir(parents=True,exist_ok=True)
         proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
         total=int(round(seconds*fps))
         start=time.time()
         try:
             for i in range(total):
-                t=i/fps
+                t=start_seconds+i/fps
                 frame=self.frame(t)
                 proc.stdin.write(frame.tobytes())
                 if (i+1)%30==0 or i+1==total:
@@ -454,6 +455,8 @@ def main():
     ap.add_argument("--preview",action="store_true")
     ap.add_argument("--seconds",type=float,default=DURATION)
     ap.add_argument("--fps",type=int,default=FPS)
+    ap.add_argument("--start",type=float,default=0.0)
+    ap.add_argument("--output",default="picture_only.mp4")
     args=ap.parse_args()
     film=Film()
     if args.preview:
@@ -461,7 +464,7 @@ def main():
         # A hero still is included as a separate easy-to-inspect cover.
         film.frame(16.0).save(OUT/"cover_frame.jpg",quality=94)
         return
-    silent=film.render(OUT/"picture_only.mp4",args.seconds,args.fps)
+    silent=film.render(OUT/args.output,args.seconds,args.fps,args.start)
     print(f"PICTURE_ONLY={silent}",flush=True)
 
 if __name__=="__main__":
