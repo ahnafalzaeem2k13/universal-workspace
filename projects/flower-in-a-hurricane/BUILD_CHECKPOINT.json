@@ -1,6 +1,6 @@
 {
   "task_id": "FLOWER-20261203-01",
-  "status": "rendering",
+  "status": "local_colab_render_qa_passed",
   "updated_at": "2026-12-03",
   "source_revision": "f9399470893ff2019616ab9ee230600f362a22cf",
   "renderer": "render.py",
@@ -82,9 +82,21 @@
       "status": "rendered"
     }
   ],
-  "next_action": "Concatenate six picture segments, synthesize soundtrack, mux H.264/AAC master and run quality checks.",
+  "next_action": "GitHub Actions public build is being used to package a downloadable artifact; verify the artifact ZIP contains MP4, cover and QA report.",
   "limitations": [
     "Google Drive is not mounted in the MCP-managed runtime; a user-authorized Colab notebook is provided to copy deliverables into Drive."
   ],
-  "output": "out/Flower_in_a_Hurricane_720x1280.mp4"
+  "output": "out/Flower_in_a_Hurricane_720x1280.mp4",
+  "output_details": {
+    "duration_seconds": 18,
+    "width": 720,
+    "height": 1280,
+    "fps": 30,
+    "frames": 540,
+    "codec": "H.264",
+    "audio": "AAC stereo 48 kHz",
+    "size_bytes": 7557663,
+    "sha256": "a0b86348a55e341e1996c832867352f48331a25842e9e5230f45cc82fb729dfb",
+    "automated_checks": "13/13 passed"
+  }
 }
