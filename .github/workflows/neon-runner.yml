@@ -14,10 +14,10 @@ jobs:
       - name: Install Blender and FFmpeg
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg libegl1 libgl1
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1 libglx-mesa0 libgl1-mesa-dri libgles2 libopengl0 xvfb libegl1 libgl1
       - name: Render 3D animation
         run: |
-          blender -b --python projects/neon-runner/scene.py
+          xvfb-run -a blender -b --python projects/neon-runner/scene.py
       - name: Verify rendered frames
         run: |
           test -f projects/neon-runner/render/frame_0001.png
