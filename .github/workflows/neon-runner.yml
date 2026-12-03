@@ -18,6 +18,10 @@ jobs:
       - name: Render 3D animation
         run: |
           blender -b --python projects/neon-runner/scene.py
+      - name: Verify rendered frames
+        run: |
+          test -f projects/neon-runner/render/frame_0001.png
+          test $(find projects/neon-runner/render -name 'frame_*.png' | wc -l) -eq 192
       - name: Create original soundtrack
         run: |
           mkdir -p projects/neon-runner/render
