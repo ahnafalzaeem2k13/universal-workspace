@@ -83,8 +83,8 @@ bpy.ops.object.camera_add(location=(0,-22,7.2)); cam=bpy.context.object; cam.nam
 target=Vector((0,-.5,1.1)); cam.rotation_euler=(target-cam.location).to_track_quat('-Z','Y').to_euler(); cam.data.lens=38; scene.camera=cam
 # camera slight push-in
 cam.location=(0,-24,7.6); cam.keyframe_insert(data_path='location',frame=1); cam.location=(0,-21.5,7.1); cam.keyframe_insert(data_path='location',frame=193)
-# compositor glow
-scene.use_nodes=True; nt=scene.node_tree; nt.nodes.clear(); rl=nt.nodes.new('CompositorNodeRLayers'); glare=nt.nodes.new('CompositorNodeGlare'); glare.glare_type='FOG_GLOW'; glare.threshold=1.5; comp=nt.nodes.new('CompositorNodeComposite'); nt.links.new(rl.outputs['Image'],glare.inputs['Image']); nt.links.new(glare.outputs['Image'],comp.inputs['Image'])
+# Blender 5 compositor API differs from older versions; keep the render portable.
+# Glow is intentionally deferred to the post-production stage.
 # output
 out=os.path.join(os.path.dirname(__file__),'out'); os.makedirs(out,exist_ok=True)
 scene.render.filepath=os.path.join(out,'frame_')
