@@ -6,8 +6,8 @@ bpy.ops.object.select_all(action='SELECT'); bpy.ops.object.delete(use_global=Fal
 for d in bpy.data.materials: bpy.data.materials.remove(d)
 scene=bpy.context.scene
 scene.render.engine='BLENDER_EEVEE_NEXT' if 'BLENDER_EEVEE_NEXT' in bpy.types.RenderSettings.bl_rna.properties['engine'].enum_items.keys() else 'BLENDER_EEVEE'
-scene.eevee.taa_render_samples=16 if hasattr(scene,'eevee') else 16
-scene.render.resolution_x=540; scene.render.resolution_y=960; scene.render.resolution_percentage=100
+scene.eevee.taa_render_samples=32 if hasattr(scene,'eevee') else 32
+scene.render.resolution_x=720; scene.render.resolution_y=1280; scene.render.resolution_percentage=100
 scene.render.fps=24; scene.frame_start=1; scene.frame_end=192
 scene.render.image_settings.file_format='PNG'; scene.render.image_settings.color_mode='RGBA'
 scene.world.color=(0.008,0.015,0.035)
@@ -48,6 +48,10 @@ for j in range(ny):
 me=bpy.data.meshes.new('Wave mesh'); me.from_pydata(verts,[],faces); me.update()
 o=bpy.data.objects.new('Endless dark ocean',me); bpy.context.collection.objects.link(o); assign(o,water)
 for p in me.polygons:p.use_smooth=True
+# Animated low-amplitude swells make the ocean move throughout the shot.
+wave=o.modifiers.new('Rolling ocean swells','WAVE'); wave.height=.18; wave.width=1.8; wave.speed=.15; wave.narrowness=1.2
+wave.time_offset=0.0; wave.keyframe_insert(data_path='time_offset',frame=1)
+wave.time_offset=2.4; wave.keyframe_insert(data_path='time_offset',frame=193)
 # Cliff headland right side
 cliff=cube('Jagged headland',(5,-1,-1.8),(8,10,3.5),deep, .35); cliff.rotation_euler[1]=-.12
 # Lighthouse tower
