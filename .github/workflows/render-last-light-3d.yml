@@ -1,0 +1,48 @@
+name: Render The Last Light - 3D
+on:
+  push:
+    branches: [main]
+    paths:
+      - "projects/the-last-light/**"
+      - ".github/workflows/render-last-light-3d.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Blender and FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender ffmpeg
+      - name: Build 3D animation
+        run: blender -b --python projects/the-last-light/scene_3d.py
+      - name: Assemble MP4 and original soundtrack
+        run: |
+          ffmpeg -y -framerate 24 -i projects/the-last-light/out/frame_%04d.png -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p projects/the-last-light/out/THE_LAST_LIGHT_3D_silent.mp4
+          python - <<'PY'
+          import numpy as np, soundfile as sf
+          sr=24000; duration=8; n=sr*duration
+          t=np.arange(n)/sr
+          fade=np.minimum(1,t/1.0)*np.minimum(1,(duration-t)/1.0)
+          audio=(.12*np.sin(2*np.pi*55*t)+.06*np.sin(2*np.pi*82.4*t)+.035*np.sin(2*np.pi*110*t)+.025*np.sin(2*np.pi*164.8*t))
+          for start,hz in [(1.5,440),(3.0,554.37),(5.4,659.25),(6.5,880)]:
+            q=np.maximum(0,t-start); audio += .045*np.exp(-q*2.1)*np.sin(2*np.pi*hz*q)*(t>=start)
+          audio*=fade
+          sf.write('projects/the-last-light/out/score.wav',np.column_stack([audio,audio*.94]),sr)
+          PY
+          ffmpeg -y -i projects/the-last-light/out/THE_LAST_LIGHT_3D_silent.mp4 -i projects/the-last-light/out/score.wav -c:v copy -c:a aac -b:a 160k -shortest projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4
+      - name: Verify video
+        run: |
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4
+          ffmpeg -v error -i projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: the-last-light-3d-master
+          path: |
+            projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4
+            projects/the-last-light/out/the_last_light_3d.blend
+          retention-days: 90
