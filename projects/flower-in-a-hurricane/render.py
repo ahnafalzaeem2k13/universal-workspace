@@ -424,7 +424,7 @@ class Film:
         print(f"PREVIEW={path}",flush=True)
 
     def render(self,path,seconds=DURATION,fps=FPS,start_seconds=0.0):
-        silent=str(Path(path).with_name("picture_only.mp4"))
+        silent=str(path)
         cmd=["ffmpeg","-y","-hide_banner","-loglevel","error","-f","rawvideo","-pix_fmt","rgb24",
              "-s",f"{W}x{H}","-r",str(fps),"-i","-","-an","-c:v","libx264","-preset","veryfast",
              "-crf","19","-pix_fmt","yuv420p","-movflags","+faststart",silent]
