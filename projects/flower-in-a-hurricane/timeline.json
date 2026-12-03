@@ -1,0 +1,19 @@
+{
+  "title": "Flower in a Hurricane",
+  "duration_seconds": 18,
+  "fps": 30,
+  "resolution": [720, 1280],
+  "beats": [
+    {"id":"s1-arrival","start":0.0,"end":3.6,"label":"The storm arrives","camera":"wide slow push","hero_action":"flower holds its first posture; lightning reveals the cloud wall","text":["THE WIND","TESTS EVERYTHING."]},
+    {"id":"s2-pressure","start":3.6,"end":7.5,"label":"The test","camera":"medium motivated push","hero_action":"stem bends downwind; one petal tears free","text":[]},
+    {"id":"s3-breaking-point","start":7.5,"end":10.8,"label":"The breaking point","camera":"macro push around flower head","hero_action":"torn petal passes the lens; droplets shiver","text":[]},
+    {"id":"s4-eye","start":10.8,"end":14.3,"label":"The eye","camera":"eased pull-back","hero_action":"storm decays; warm aperture opens; stem begins to recover","text":[]},
+    {"id":"s5-bloom","start":14.3,"end":18.0,"label":"The bloom","camera":"stable hero drift","hero_action":"flower rises and opens; hold final pose","text":["STILL HERE.","STILL BLOOMING."]}
+  ],
+  "audio": {
+    "tempo_bpm": 80,
+    "key": "D minor opening, resolving toward F major",
+    "sound_palette": ["synthesized low strings/pad", "soft bell-piano motif", "filtered wind", "procedural rain", "two distant thunder swells", "restrained heartbeat sub pulses"],
+    "no_external_samples": true
+  }
+}
