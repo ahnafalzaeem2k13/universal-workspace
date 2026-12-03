@@ -1,0 +1,35 @@
+name: Render The Last Light
+on:
+  push:
+    branches: [main]
+    paths:
+      - "projects/the-last-light/**"
+      - ".github/workflows/render-last-light.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install render tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          python -m pip install numpy pillow soundfile
+      - name: Render film
+        run: python projects/the-last-light/render.py
+      - name: Verify output
+        run: |
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json projects/the-last-light/out/THE_LAST_LIGHT.mp4
+          ffmpeg -v error -i projects/the-last-light/out/THE_LAST_LIGHT.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: the-last-light-master
+          path: projects/the-last-light/out/THE_LAST_LIGHT.mp4
+          retention-days: 90
