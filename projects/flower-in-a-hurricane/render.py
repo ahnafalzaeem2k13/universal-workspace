@@ -35,15 +35,15 @@ def font(path_candidates, size):
 
 SERIF = font([
     "/usr/share/fonts/truetype/dejavu/DejaVuSerif.ttf",
-    "/usr/share/fonts/truetype/liberation2/LiberationSerif-Regular.ttf"
+    "/usr/share/fonts/truetype/liberation/LiberationSerif-Regular.ttf"
 ], 43)
 SERIF_BOLD = font([
     "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf",
-    "/usr/share/fonts/truetype/liberation2/LiberationSerif-Bold.ttf"
+    "/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf"
 ], 52)
 SMALL = font([
     "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
-    "/usr/share/fonts/truetype/liberation2/LiberationSans-Regular.ttf"
+    "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf"
 ], 17)
 
 def centered_tracking(draw, center_x, y, text, fnt, fill, tracking=3, anchor="mm"):
@@ -104,11 +104,11 @@ class Film:
         d = ImageDraw.Draw(layer,"RGBA")
         # Large shelves of storm cloud; each cluster is fixed-seed and softly merged.
         for cx,cy,rx,ry,count,col in [
-            (80,285,260,135,19,(5,15,29,195)),
-            (390,225,330,155,26,(7,18,31,220)),
-            (700,335,250,145,18,(9,23,34,205)),
-            (220,485,260,90,15,(10,29,40,145)),
-            (570,505,260,100,16,(8,25,38,155))
+            (80,285,260,135,19,(9,23,39,205)),
+            (390,225,330,155,26,(12,29,45,228)),
+            (700,335,250,145,18,(14,35,51,220)),
+            (220,485,260,90,15,(19,43,55,170)),
+            (570,505,260,100,16,(16,38,53,180))
         ]:
             for _ in range(count):
                 x=cx+self.rng.gauss(0,rx*.55); y=cy+self.rng.gauss(0,ry*.48)
@@ -283,26 +283,26 @@ class Film:
         # Petals are placed deterministically around the amber heart.
         palette=[(216,112,117,255),(233,139,139,255),(195,88,103,255),
                  (226,126,131,255),(242,158,150,255)]
-        for i in range(10):
-            a=(2*math.pi*i/10)+tilt
-            L=78*openness*(1+.045*math.sin(i*8.1))
-            ww=30*openness
+        for i in range(12):
+            a=(2*math.pi*i/12)+tilt
+            L=99*openness*(1+.045*math.sin(i*8.1))
+            ww=35*openness
             poly=self.petal_polygon(headx+math.cos(a)*7,heady+math.sin(a)*7,a,L,ww)
             d.polygon(poly,fill=palette[i%len(palette)],outline=(249,177,161,160))
             # Petal fold, a small vein of reflected light.
             q1=(headx+math.cos(a)*24+math.cos(a+.34)*20,
                 heady+math.sin(a)*24+math.sin(a+.34)*20)
-            q2=(headx+math.cos(a)*54,heady+math.sin(a)*54)
+            q2=(headx+math.cos(a)*72,heady+math.sin(a)*72)
             d.line([q1,q2],fill=(255,193,181,105),width=2)
         # Inner ring adds depth without changing the flower's identity.
-        for i in range(5):
-            a=2*math.pi*i/5+tilt+.3
-            poly=self.petal_polygon(headx+math.cos(a)*8,heady+math.sin(a)*8,a,39,14)
+        for i in range(6):
+            a=2*math.pi*i/6+tilt+.3
+            poly=self.petal_polygon(headx+math.cos(a)*8,heady+math.sin(a)*8,a,48,16)
             d.polygon(poly,fill=(246,166,145,255))
         # Amber center and tiny pollen points.
-        r=27
+        r=31
         d.ellipse((headx-r,heady-r,headx+r,heady+r),fill=(199,133,53,255),outline=(255,207,116,245),width=3)
-        for i in range(28):
+        for i in range(36):
             a=i*2.399
             rr=5+(i%5)*3
             x=headx+math.cos(a)*rr; y=heady+math.sin(a)*rr
@@ -310,7 +310,7 @@ class Film:
         # Water beads catch the recovering light.
         for i in range(5):
             a=i*2.1+.4
-            x=headx+math.cos(a)*52; y=heady+math.sin(a)*52
+            x=headx+math.cos(a)*65; y=heady+math.sin(a)*65
             d.ellipse((x-3,y-5,x+3,y+5),fill=(192,228,225,180),outline=(246,250,236,190))
         return Image.alpha_composite(im,layer)
 
@@ -351,7 +351,7 @@ class Film:
         z=mix(z,1.66*(1-smooth(10.5,12.9,t))+1.07*smooth(10.5,12.9,t),0.0)
         # Explicitly eased macro exit.
         if t>10.5:
-            z=mix(1.66,1.08,smooth(10.5,13.0,t))
+            z=mix(1.66,1.18,smooth(10.5,13.0,t))
         hx,hy=self.head(t)
         cx=clamp(hx,350,510); cy=clamp(hy+30,600,760)
         if z<=1.001: return im
