@@ -1,0 +1,64 @@
+{
+  "task_id": "FLOWER-20261203-01",
+  "status": "complete",
+  "updated_at": "2026-12-03",
+  "project": "projects/flower-in-a-hurricane/",
+  "source_repo": "ahnafalzaeem2k13/universal-workspace",
+  "source_files": [
+    "ART_DIRECTION.md",
+    "STORYBOARD.md",
+    "timeline.json",
+    "skills/PRODUCTION_NOTES.md",
+    "render.py",
+    "score.py",
+    "build.py",
+    "requirements.txt",
+    "FLOWER_IN_A_HURRICANE.ipynb",
+    "README.md",
+    "BUILD_CHECKPOINT.json"
+  ],
+  "skills_read": [
+    "whaleyxbt/claude-motion/.claude/skills/motion-design/SKILL.md",
+    "cajias/agentic-video-skills/plugins/cinematic-director/skills/cinematic-director/SKILL.md",
+    "anthropics/skills/skills/algorithmic-art/SKILL.md",
+    "Mort1d/motion-graphics-skills/skills/motion-graphics/SKILL.md"
+  ],
+  "output": {
+    "filename": "Flower_in_a_Hurricane_720x1280.mp4",
+    "duration_seconds": 18,
+    "resolution": "720x1280",
+    "fps": 30,
+    "frames": 540,
+    "video_codec": "H.264",
+    "audio_codec": "AAC stereo 48 kHz",
+    "size_bytes": 7507179,
+    "sha256": "84b56144a82535eb7cfcbf546813f5c66d8885f147a75004ec294241e591e230",
+    "qa_checks": "13/13 passed",
+    "full_decode": "passed"
+  },
+  "github_actions": {
+    "run_id": 47036992912,
+    "run_url": "https://github.com/ahnafalzaeem2k13/universal-workspace/actions/runs/47036992912",
+    "conclusion": "success",
+    "artifact_id": 15686795238,
+    "artifact_name": "flower-in-a-hurricane-master",
+    "artifact_expiry": "2027-03-03T04:40:34Z"
+  },
+  "local_files_verified": {
+    "video": "/mnt/data/flower_hurricane_artifact/Flower_in_a_Hurricane_720x1280.mp4",
+    "artifact_zip": "/mnt/data/flower-in-a-hurricane-master.zip",
+    "cover": "/mnt/data/flower_hurricane_artifact/cover_frame_final.jpg",
+    "contact_sheet": "/mnt/data/flower_hurricane_artifact/qa_contact_sheet.jpg",
+    "qa_report": "/mnt/data/flower_hurricane_artifact/QA_REPORT.json"
+  },
+  "drive": {
+    "status": "not_saved",
+    "reason": "Google Drive connector unavailable in this environment and Colab MCP runtime was not Drive-mounted.",
+    "next_step": "Open projects/flower-in-a-hurricane/FLOWER_IN_A_HURRICANE.ipynb in regular Colab, run cells in order, authorize Drive; notebook copies video, QA files and source ZIP to MyDrive/ahnafalzaeem2k13/outputs/Flower_in_a_Hurricane/."
+  },
+  "notes": [
+    "Created from scratch; did not use prior Flower in a Hurricane MP4 or source.",
+    "Original procedural illustration and original synthesized score; no stock footage or external music.",
+    "Visual style is stylized painterly animation, not photorealism."
+  ]
+}
