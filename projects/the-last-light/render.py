@@ -55,7 +55,7 @@ sr=24000; n=sr*D
 with sf.SoundFile(wav,"w",samplerate=sr,channels=2,subtype="PCM_16") as wf:
  for start in range(0,n,sr):
   ix=np.arange(start,min(start+sr,n)); t=ix/sr; fade=np.minimum(1,t/1.4)*np.minimum(1,(D-t)/1.4)
-  mono=.12*np.sin(2*np.pi*55*t)+.045*np.sin(2*np.pi*110*t)+.035*np.sin(2*np.pi*164.81*t+.4*np.sin(t*.4)+.10*(.5+.5*np.sin(2*np.pi*.42*t))**3*np.sin(2*np.pi*90*t)
+  mono=.12*np.sin(2*np.pi*55*t)+.045*np.sin(2*np.pi*110*t)+.035*np.sin(2*np.pi*164.81*t+.4*np.sin(t*.4))+.10*(.5+.5*np.sin(2*np.pi*.42*t))**3*np.sin(2*np.pi*90*t)
   mono+=sum(.018*np.sin(2*np.pi*hz*t+np.sin(t*.6+k)*.7) for k,hz in enumerate([440,554.37,659.25]))
   for bt,hz in [(3.2,659),(6.1,880),(9.1,987)]:
    q=np.maximum(0,t-bt); mono+=.08*np.exp(-q*2.5)*np.sin(2*np.pi*hz*q)*(t>=bt)
