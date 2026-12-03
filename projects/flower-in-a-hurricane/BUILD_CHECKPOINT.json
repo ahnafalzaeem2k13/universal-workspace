@@ -26,8 +26,17 @@
     "Built technical mux and QA scripts",
     "Verified preview frames and corrected font paths and hero bloom scale"
   ],
-  "segments_completed": [],
-  "next_action": "Render six 3-second picture segments, concatenate, synthesize audio, mux and run ffprobe QA.",
+  "segments_completed": [
+    {
+      "file": "out/segments/part_00.mp4",
+      "range_seconds": [
+        0,
+        3
+      ],
+      "status": "rendered"
+    }
+  ],
+  "next_action": "Render segment 1: seconds 3–6.",
   "limitations": [
     "Google Drive is not mounted in the MCP-managed runtime; a user-authorized Colab notebook is provided to copy deliverables into Drive."
   ],
