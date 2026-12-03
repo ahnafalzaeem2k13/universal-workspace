@@ -75,10 +75,7 @@ def area(loc,power,color,size):
  bpy.ops.object.light_add(type='AREA', location=loc); l=bpy.context.object; l.data.energy=power; l.data.color=color; l.data.shape='DISK'; l.data.size=size; aim(l,(0,0,0))
 area((0,2,9),1800,(.08,.25,1),9); area((6,-4,5),1300,(1,.02,.12),7); area((-6,0,4),1000,(.02,.5,1),6)
 bpy.ops.object.light_add(type='AREA', location=(0,-8,3)); key=bpy.context.object; key.data.energy=900; key.data.color=(.05,.5,1); key.data.size=4; aim(key,(0,0,0))
-# compositor glow
-scene.use_nodes=True; nt=scene.node_tree; nt.nodes.clear()
-rl=nt.nodes.new('CompositorNodeRLayers'); glare=nt.nodes.new('CompositorNodeGlare'); glare.glare_type='FOG_GLOW'; glare.threshold=1.2
-out=nt.nodes.new('CompositorNodeComposite'); nt.links.new(rl.outputs['Image'],glare.inputs['Image']); nt.links.new(glare.outputs['Image'],out.inputs['Image'])
+# Blender 5 compositor API changed; use emissive materials and practical lights for neon glow.
 scene.view_settings.view_transform='AgX'
 # title via text object in scene
 bpy.ops.object.text_add(location=(-2.3,-3.0,4.8), rotation=(math.radians(72),0,0))
