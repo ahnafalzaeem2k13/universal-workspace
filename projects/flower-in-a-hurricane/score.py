@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compose an original synchronized storm score and procedural soundscape."""
+"""Chunked, low-memory original storm score and synthesized soundscape."""
 from __future__ import annotations
-import math
+import json, math
 from pathlib import Path
 import numpy as np
 import soundfile as sf
@@ -10,6 +10,7 @@ from scipy.signal import butter, sosfilt
 SR=48000
 DURATION=18.0
 N=int(SR*DURATION)
+CHUNK=2*SR
 OUT=Path(__file__).resolve().parent/"out"
 OUT.mkdir(parents=True,exist_ok=True)
 RNG=np.random.default_rng(840213)
@@ -18,86 +19,28 @@ def smooth_np(a,b,x):
     z=np.clip((x-a)/(b-a),0,1)
     return z*z*(3-2*z)
 
-def note(freq,start,duration,amp=.04,decay=3.6,pan=0.0,kind="bell"):
-    i0=max(0,int(start*SR)); i1=min(N,int((start+duration)*SR))
-    if i1<=i0: return np.zeros((N,2),dtype=np.float32)
-    tt=np.arange(i1-i0,dtype=np.float64)/SR
-    if kind=="bell":
-        env=(1-np.exp(-tt*85))*np.exp(-tt*decay)
-        wave=np.sin(2*np.pi*freq*tt)+.34*np.sin(2*np.pi*freq*2.01*tt)+.11*np.sin(2*np.pi*freq*3.98*tt)
-    else:
-        env=np.minimum(1,tt/.55)*np.minimum(1,(duration-tt)/.7)
-        env=np.maximum(0,env)
-        wave=np.sin(2*np.pi*freq*tt)+.15*np.sin(2*np.pi*freq*1.003*tt)
-    voice=wave*env*amp
-    pan=np.clip(pan,-1,1)
-    left=math.sqrt((1-pan)*.5); right=math.sqrt((1+pan)*.5)
-    out=np.zeros((N,2),dtype=np.float32)
-    out[i0:i1,0]=voice*left
-    out[i0:i1,1]=voice*right
-    return out
-
-def add_stereo(a,b):
-    a += b
+def filtered(sos, x, zi):
+    y,zf=sosfilt(sos,x,zi=zi)
+    return y,zf
 
 def main():
-    t=np.arange(N,dtype=np.float64)/SR
-    storm=(.10+.90*smooth_np(1.5,5.7,t)*(1-smooth_np(9.2,12.8,t)))
-    opening=smooth_np(10.2,14.2,t)
-
-    # Filtered, stereo wind. Two noise layers create body and airy motion.
-    white=RNG.normal(0,1,(N,2))
+    # Only the final stereo buffer and one two-second working block are resident.
+    output=np.zeros((N,2),dtype=np.float32)
     sos_w=butter(3,520,fs=SR,btype="lowpass",output="sos")
-    wind=sosfilt(sos_w,white,axis=0)
-    wind/=max(1e-9,np.max(np.abs(wind)))
-    air=RNG.normal(0,1,(N,2))
     sos_air=butter(2,[1300,8500],fs=SR,btype="bandpass",output="sos")
-    air=sosfilt(sos_air,air,axis=0)
-    air/=max(1e-9,np.max(np.abs(air)))
-    gust=(.18+.82*np.maximum(0,np.sin(2*np.pi*(.105*t)+.4))**1.8)
-    stormbed=wind*(.20*storm*gust[:,None])+air*(.045*storm[:,None])
+    sos_rain=butter(3,[1700,10500],fs=SR,btype="bandpass",output="sos")
+    sos_thunder=butter(3,180,fs=SR,btype="lowpass",output="sos")
+    z_w=[np.zeros((len(sos_w),2),dtype=np.float64) for _ in range(2)]
+    z_air=[np.zeros((len(sos_air),2),dtype=np.float64) for _ in range(2)]
+    z_rain=[np.zeros((len(sos_rain),2),dtype=np.float64) for _ in range(2)]
+    z_th=[np.zeros((len(sos_thunder),2),dtype=np.float64) for _ in range(2)]
 
-    # Rain is a high, fine texture, not white-noise static.
-    rain_noise=RNG.normal(0,1,(N,2))
-    rain=sosfilt(butter(3,[1700,10500],fs=SR,btype="bandpass",output="sos"),rain_noise,axis=0)
-    rain/=max(1e-9,np.max(np.abs(rain)))
-    rainbed=rain*(.050*storm[:,None])
-
-    # Two distant thunder events, each with a low-frequency roll and a soft transient.
-    thunder=np.zeros((N,2),dtype=np.float64)
-    low=sosfilt(butter(3,180,fs=SR,btype="lowpass",output="sos"),RNG.normal(0,1,N))
-    low/=max(1e-9,np.max(np.abs(low)))
-    for center,amp in [(1.22,.23),(5.12,.15)]:
-        env=np.exp(-np.maximum(0,t-center)/2.1)*((t>=center)&(t<center+4.0))
-        attack=np.exp(-((t-center)/.10)**2)
-        event=low*env*amp + np.sin(2*np.pi*38*(t-center))*attack*amp*.35
-        thunder[:,0]+=event
-        thunder[:,1]+=np.roll(event,3600)*.88
-
-    # Harmony slowly turns from D minor to F major as the flower recovers.
-    music=np.zeros((N,2),dtype=np.float64)
     chords=[
         (0.0,4.7,[73.42,110.00,146.83,174.61,220.00,293.66]),
         (4.1,9.3,[58.27,116.54,146.83,174.61,220.00,261.63]),
         (8.8,13.7,[87.31,130.81,174.61,196.00,261.63,349.23]),
         (13.0,18.0,[87.31,130.81,174.61,196.00,261.63,349.23,392.00])
     ]
-    for ci,(start,end,frequencies) in enumerate(chords):
-        i0=int(start*SR); i1=min(N,int(end*SR))
-        tt=t[i0:i1]
-        local=np.minimum(1,(tt-start)/.75)*np.minimum(1,(end-tt)/1.0)
-        local=np.clip(local,0,1)
-        swell=.75+.25*np.sin(np.pi*np.clip((tt-start)/(end-start),0,1))
-        for j,f in enumerate(frequencies):
-            phase=(ci*1.27+j*.73)
-            detune=.22 if j%2 else -.17
-            voice=np.sin(2*np.pi*f*tt+phase)+.22*np.sin(2*np.pi*(f*2.002)*tt+phase*.6)
-            amp=.017/(1+j*.18)
-            pan=(-.35 if j%2==0 else .35)
-            music[i0:i1,0]+=voice*local*swell*amp*math.sqrt((1-pan)*.5)
-            music[i0:i1,1]+=np.sin(2*np.pi*(f+detune)*tt+phase)*local*swell*amp*math.sqrt((1+pan)*.5)
-
-    # A sparse, original five-note motif. The long gaps leave the storm audible.
     motif=[
         (.72,587.33,.43), (1.90,698.46,.40), (3.05,880.00,.50),
         (4.78,698.46,.42), (6.04,587.33,.40), (7.28,523.25,.44),
@@ -105,51 +48,109 @@ def main():
         (13.58,880.00,.45), (14.56,1046.50,.42), (15.62,880.00,.40),
         (16.75,698.46,.58)
     ]
-    for k,(start,f,dur) in enumerate(motif):
-        pan=math.sin(k*1.7)*.28
-        music += note(f,start,dur,amp=.038 if start<13 else .046,decay=4.3,pan=pan)
+    thunders=[1.22,5.12]
+    heartbeats=[8.42,9.24]
 
-    # A subtle two-beat pulse at the emotional breaking point.
-    heartbeat=np.zeros((N,2),dtype=np.float64)
-    for center in [8.42,9.24]:
-        tt=t-center
-        thump=(np.exp(-np.maximum(0,tt)*22)*(tt>=0)*(tt<.42))
-        pulse=(np.sin(2*np.pi*54*tt)+.35*np.sin(2*np.pi*82*tt))*thump*.13
-        heartbeat[:,0]+=pulse
-        heartbeat[:,1]+=pulse*.94
+    for block_no,start_i in enumerate(range(0,N,CHUNK)):
+        end_i=min(N,start_i+CHUNK)
+        tt=np.arange(start_i,end_i,dtype=np.float64)/SR
+        m=len(tt)
+        storm=.10+.90*smooth_np(1.5,5.7,tt)*(1-smooth_np(9.2,12.8,tt))
+        recovery=smooth_np(10.2,14.2,tt)
+        gust=.18+.82*np.maximum(0,np.sin(2*np.pi*.105*tt+.4))**1.8
 
-    # A quiet rising shimmer before the eye opens.
-    shimmer_noise=RNG.normal(0,1,N)
-    shimmer=sosfilt(butter(2,[2400,9000],fs=SR,btype="bandpass",output="sos"),shimmer_noise)
-    shimmer/=max(1e-9,np.max(np.abs(shimmer)))
-    rise=np.clip((t-10.4)/3.2,0,1)
-    shimmerbed=shimmer*(.018*rise*(1-smooth_np(14.8,17.8,t)))
+        # Independent stereo noise streams, filtered with state carried across chunks.
+        white=RNG.normal(0,1,(m,2))
+        wind=np.empty((m,2),dtype=np.float64)
+        air=np.empty((m,2),dtype=np.float64)
+        rain_noise=np.empty((m,2),dtype=np.float64)
+        rain=np.empty((m,2),dtype=np.float64)
+        low_noise=np.empty((m,2),dtype=np.float64)
+        low=np.empty((m,2),dtype=np.float64)
+        for ch in range(2):
+            wind[:,ch],z_w[ch]=filtered(sos_w,white[:,ch],z_w[ch])
+            air[:,ch],z_air[ch]=filtered(sos_air,white[:,ch],z_air[ch])
+            rn=RNG.normal(0,1,m)
+            rain[:,ch],z_rain[ch]=filtered(sos_rain,rn,z_rain[ch])
+            ln=RNG.normal(0,1,m)
+            low[:,ch],z_th[ch]=filtered(sos_thunder,ln,z_th[ch])
+        stormbed=(wind*5.2*(.20*storm*gust)[:,None])+(air*1.6*(.045*storm)[:,None])
+        rainbed=rain*(.055*storm)[:,None]
 
-    # Mix and add stereo width without crushing the center.
-    mix=np.zeros((N,2),dtype=np.float64)
-    mix += stormbed*.72
-    mix += rainbed*.78
-    mix += thunder
-    mix += music*.9
-    mix += heartbeat
-    mix[:,0] += shimmerbed*.7
-    mix[:,1] += shimmerbed*.9
-    # Master fade at head and tail; no abrupt clip edge.
-    fade_in=smooth_np(0,.7,t)
-    fade_out=1-smooth_np(17.1,18.0,t)
-    mix *= (fade_in*fade_out)[:,None]
-    peak=np.max(np.abs(mix))
-    if peak>0: mix *= .88/peak
-    sf.write(OUT/"soundtrack.wav",mix.astype(np.float32),SR,subtype="PCM_16")
+        thunder=np.zeros((m,2),dtype=np.float64)
+        for center,amp in [(1.22,.36),(5.12,.24)]:
+            age=tt-center
+            env=np.exp(-np.maximum(0,age)/2.1)*((age>=0)&(age<4.0))
+            attack=np.exp(-((age)/.10)**2)
+            event=low[:,0]*5.5*env*amp + np.sin(2*np.pi*38*age)*attack*amp*.30
+            thunder[:,0]+=event
+            thunder[:,1]+=low[:,1]*5.5*env*amp*.9 + np.sin(2*np.pi*38*age)*attack*amp*.27
+
+        music=np.zeros((m,2),dtype=np.float64)
+        for ci,(start,end,frequencies) in enumerate(chords):
+            active=(tt>=start)&(tt<end)
+            if not np.any(active): continue
+            local=np.minimum(1,(tt-start)/.75)*np.minimum(1,(end-tt)/1.0)
+            local=np.clip(local,0,1)
+            swell=.75+.25*np.sin(np.pi*np.clip((tt-start)/(end-start),0,1))
+            for j,f in enumerate(frequencies):
+                phase=ci*1.27+j*.73
+                detune=.22 if j%2 else -.17
+                amp=.017/(1+j*.18)
+                pan=(-.35 if j%2==0 else .35)
+                left=np.sin(2*np.pi*f*tt+phase)+.22*np.sin(2*np.pi*f*2.002*tt+phase*.6)
+                right=np.sin(2*np.pi*(f+detune)*tt+phase)
+                music[:,0]+=left*local*swell*amp*math.sqrt((1-pan)*.5)
+                music[:,1]+=right*local*swell*amp*math.sqrt((1+pan)*.5)
+
+        # Sparse original bell/piano motif. Allocate only within the active block.
+        for k,(note_start,f,dur) in enumerate(motif):
+            a=max(start_i,int(note_start*SR)); b=min(end_i,int((note_start+dur)*SR))
+            if b<=a: continue
+            sl=slice(a-start_i,b-start_i)
+            x=np.arange(a,b,dtype=np.float64)/SR-note_start
+            env=(1-np.exp(-x*85))*np.exp(-x*4.3)
+            wave=np.sin(2*np.pi*f*x)+.34*np.sin(2*np.pi*f*2.01*x)+.11*np.sin(2*np.pi*f*3.98*x)
+            voice=wave*env*(.038 if note_start<13 else .046)
+            pan=math.sin(k*1.7)*.28
+            music[sl,0]+=voice*math.sqrt((1-pan)*.5)
+            music[sl,1]+=voice*math.sqrt((1+pan)*.5)
+
+        heartbeat=np.zeros((m,2),dtype=np.float64)
+        for center in heartbeats:
+            age=tt-center
+            env=np.exp(-np.maximum(0,age)*22)*((age>=0)&(age<.42))
+            pulse=(np.sin(2*np.pi*54*age)+.35*np.sin(2*np.pi*82*age))*env*.13
+            heartbeat[:,0]+=pulse
+            heartbeat[:,1]+=pulse*.94
+
+        shimmer_noise=RNG.normal(0,1,m)
+        shimmer=sosfilt(sos_air,shimmer_noise)
+        shimmer/=max(1e-8,float(np.max(np.abs(shimmer))))
+        rise=np.clip((tt-10.4)/3.2,0,1)
+        shimmerbed=shimmer*(.018*rise*(1-smooth_np(14.8,17.8,tt)))
+
+        fade_in=smooth_np(0,.7,tt)
+        fade_out=1-smooth_np(17.1,18.0,tt)
+        block=(stormbed*.72+rainbed*.78+thunder+music*.9+heartbeat)
+        block[:,0]+=shimmerbed*.7
+        block[:,1]+=shimmerbed*.9
+        block*= (fade_in*fade_out)[:,None]
+        output[start_i:end_i,:]=block.astype(np.float32)
+        print(f"AUDIO_PROGRESS {block_no+1}/{math.ceil(N/CHUNK)}",flush=True)
+
+    peak=float(np.max(np.abs(output)))
+    if peak>0: output*=np.float32(.88/peak)
+    sf.write(OUT/"soundtrack.wav",output,SR,subtype="PCM_16")
     report={
         "sample_rate":SR,"channels":2,"duration_seconds":DURATION,
-        "peak_before_normalization":float(peak),"peak_after_normalization":float(np.max(np.abs(mix))),
-        "external_samples":False,"music":"original synthesized D-minor-to-F-major score"
+        "peak_before_normalization":peak,"peak_after_normalization":float(np.max(np.abs(output))),
+        "external_samples":False,"music":"original synthesized D-minor-to-F-major score",
+        "generator":"chunked two-second blocks; bounded working memory"
     }
-    import json
     (OUT/"audio_report.json").write_text(json.dumps(report,indent=2)+"\n")
     print("AUDIO_WRITTEN",OUT/"soundtrack.wav")
-    print("AUDIO_REPORT",report)
+    print("AUDIO_REPORT",json.dumps(report),flush=True)
 
 if __name__=="__main__":
     main()
