@@ -14,35 +14,65 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Install Blender and FFmpeg
+      - name: Install Blender, FFmpeg and headless graphics libraries
         run: |
           sudo apt-get update
-          sudo apt-get install -y blender ffmpeg
+          sudo apt-get install -y blender ffmpeg libegl1 libgl1-mesa-dri libgbm1 xvfb fonts-dejavu-core
       - name: Build 3D animation
-        run: blender -b --python projects/the-last-light/scene_3d.py
-      - name: Assemble MP4 and original soundtrack
+        env:
+          LIBGL_ALWAYS_SOFTWARE: "1"
+          MESA_LOADER_DRIVER_OVERRIDE: "llvmpipe"
         run: |
-          ffmpeg -y -framerate 24 -i projects/the-last-light/out/frame_%04d.png -c:v libx264 -preset veryfast -crf 20 -pix_fmt yuv420p projects/the-last-light/out/THE_LAST_LIGHT_3D_silent.mp4
+          xvfb-run -a blender -b --python projects/the-last-light/scene_3d.py
+          test -s projects/the-last-light/out/the_last_light_3d.blend
+          test -s projects/the-last-light/out/frame_0001.png
+      - name: Create original cinematic score
+        run: |
+          ffmpeg -y \
+            -f lavfi -i "sine=frequency=55:duration=8" \
+            -f lavfi -i "sine=frequency=82.41:duration=8" \
+            -f lavfi -i "sine=frequency=110:duration=8" \
+            -f lavfi -i "sine=frequency=164.81:duration=8" \
+            -f lavfi -i "sine=frequency=440:duration=8" \
+            -f lavfi -i "anoisesrc=color=pink:amplitude=0.025:duration=8" \
+            -filter_complex "[0:a]volume=0.12[a0];[1:a]volume=0.07[a1];[2:a]volume=0.04[a2];[3:a]volume=0.025[a3];[4:a]volume=0.045,afade=t=in:st=1.5:d=0.4,afade=t=out:st=6.5:d=1.5[a4];[5:a]lowpass=f=350,volume=0.20[a5];[a0][a1][a2][a3][a4][a5]amix=inputs=6:normalize=0,afade=t=in:st=0:d=1,afade=t=out:st=7:d=1[a]" \
+            -map "[a]" -ac 2 -ar 48000 projects/the-last-light/out/score.wav
+      - name: Edit, title and encode final MP4
+        run: |
+          ffmpeg -y -framerate 24 -i projects/the-last-light/out/frame_%04d.png -i projects/the-last-light/out/score.wav \
+            -vf "drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='WHEN THE DEEP AWAKES':fontcolor=white:fontsize=42:borderw=2:bordercolor=black@0.65:x=(w-text_w)/2:y=h*0.79:alpha='if(lt(t,5.4),0,if(lt(t,6.2),(t-5.4)/0.8,1))':enable='gte(t,5.4)'" \
+            -c:v libx264 -preset medium -crf 18 -pix_fmt yuv420p -c:a aac -b:a 192k -shortest \
+            projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4
+          ffmpeg -y -ss 4.5 -i projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4 -frames:v 1 -q:v 2 projects/the-last-light/out/thumbnail.jpg
+      - name: Verify final video and audio
+        run: |
+          set -euo pipefail
+          test -s projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4
+          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_type,codec_name,width,height,r_frame_rate,sample_rate,channels -of json projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4 > projects/the-last-light/out/QC.json
           python - <<'PY'
-          import numpy as np, soundfile as sf
-          sr=24000; duration=8; n=sr*duration
-          t=np.arange(n)/sr
-          fade=np.minimum(1,t/1.0)*np.minimum(1,(duration-t)/1.0)
-          audio=(.12*np.sin(2*np.pi*55*t)+.06*np.sin(2*np.pi*82.4*t)+.035*np.sin(2*np.pi*110*t)+.025*np.sin(2*np.pi*164.8*t))
-          for start,hz in [(1.5,440),(3.0,554.37),(5.4,659.25),(6.5,880)]:
-            q=np.maximum(0,t-start); audio += .045*np.exp(-q*2.1)*np.sin(2*np.pi*hz*q)*(t>=start)
-          audio*=fade
-          sf.write('projects/the-last-light/out/score.wav',np.column_stack([audio,audio*.94]),sr)
+          import json
+          p='projects/the-last-light/out/QC.json'
+          q=json.load(open(p))
+          streams=q['streams']
+          video=next(s for s in streams if s['codec_type']=='video')
+          audio=next(s for s in streams if s['codec_type']=='audio')
+          duration=float(q['format']['duration'])
+          assert video['codec_name']=='h264', video
+          assert (video['width'],video['height'])==(720,1280), video
+          assert video['r_frame_rate']=='24/1', video
+          assert audio['codec_name']=='aac', audio
+          assert duration >= 7.5, duration
+          print('QC PASS:', duration, 'seconds;', video['width'], 'x', video['height'], '@', video['r_frame_rate'], '; audio', audio['codec_name'])
           PY
-          ffmpeg -y -i projects/the-last-light/out/THE_LAST_LIGHT_3D_silent.mp4 -i projects/the-last-light/out/score.wav -c:v copy -c:a aac -b:a 160k -shortest projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4
-      - name: Verify video
-        run: |
-          ffprobe -v error -show_entries format=duration,size -show_entries stream=codec_name,width,height,r_frame_rate -of json projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4
           ffmpeg -v error -i projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4 -f null -
-      - uses: actions/upload-artifact@v4
+      - name: Upload verified master and editable scene
+        uses: actions/upload-artifact@v4
         with:
           name: the-last-light-3d-master
           path: |
             projects/the-last-light/out/THE_LAST_LIGHT_3D.mp4
             projects/the-last-light/out/the_last_light_3d.blend
+            projects/the-last-light/out/thumbnail.jpg
+            projects/the-last-light/out/QC.json
+          if-no-files-found: error
           retention-days: 90
