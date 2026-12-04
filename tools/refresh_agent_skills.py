@@ -19,7 +19,9 @@ SOURCES = [
     {"id":"anthropic", "url":"https://github.com/anthropics/skills.git", "base":"skills", "mode":"selected",
      "include":["algorithmic-art","skill-creator","webapp-testing","frontend-design","web-artifacts-builder","mcp-builder"]},
     {"id":"architecture", "url":"https://github.com/edhahn/agent-skills.git", "base":".", "mode":"selected",
-     "include":["software-architecture","eval-driven-game-development","game-designer","concept-art"]},
+     "include":["software-architecture","eval-driven-game-development","game-designer","concept-art"]},,
+    {"id":"blender", "url":"https://github.com/oh-ashen-one/blender-agent-skills.git", "base":".", "mode":"selected",
+     "include":["blender-staged-scene-construction","concept-target-visual-gate"]},
 ]
 
 def run(args, cwd=None):

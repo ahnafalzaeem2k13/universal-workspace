@@ -1,6 +1,6 @@
 # Curated Agent Skills Index
 
-**Installed skills: 124.** Skills are stored in this repository, not in temporary Colab storage.
+**Installed skills: 126.** Skills are stored in this repository, not in temporary Colab storage.
 
 ## Automatic use
 
@@ -166,6 +166,13 @@ Read the root AGENTS.md first. Select only relevant skills for each task; do not
 - eval-driven-game-development
 - game-designer
 - concept-art
+
+### blender — 2 skills
+- Source: https://github.com/oh-ashen-one/blender-agent-skills.git
+- Pinned source commit: e45ebb2b4ef29eace83572f083daff94c10215a1
+
+- blender-staged-scene-construction
+- concept-target-visual-gate
 
 ## Updating
 

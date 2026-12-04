@@ -178,5 +178,15 @@
       "concept-art"
     ],
     "count": 4
+  },
+  {
+    "source": "blender",
+    "url": "https://github.com/oh-ashen-one/blender-agent-skills.git",
+    "commit": "e45ebb2b4ef29eace83572f083daff94c10215a1",
+    "skills": [
+      "blender-staged-scene-construction",
+      "concept-target-visual-gate"
+    ],
+    "count": 2
   }
 ]

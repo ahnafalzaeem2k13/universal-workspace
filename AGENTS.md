@@ -18,3 +18,15 @@ This repository contains a curated Agent Skills library in .agents/skills/.
 - Do not invent test results, benchmarks, screenshots, or deployment success.
 - Prefer official, current documentation for version-sensitive APIs. Pin dependencies and preserve existing project conventions.
 - Do not add unrelated skills or replace project files merely to satisfy a skill.
+
+
+## Visual build and verification standard
+For 3D scenes, design-heavy websites, games, and other visual work, follow this workflow before declaring completion:
+
+1. **Plan and research first.** Identify the actual stack, gather relevant references, check current API/documentation when version-sensitive, write an art/UX brief, and define acceptance checks before building.
+2. **Build in reversible stages.** Save project checkpoints before major edits. For Blender, preserve the editable `.blend`, use staged deterministic scripts for large scenes, and export a separate web-ready GLB.
+3. **Render and inspect real evidence.** Produce inexpensive review renders from multiple meaningful angles before final-quality renders. Capture the real browser page at desktop (1440x900), tablet (768x1024), and mobile (390x844) sizes.
+4. **Open every screenshot used as visual evidence.** A screenshot that was merely generated or stored is not a visual review. Inspect silhouette, framing, legibility, brightness, material response, clipping, mobile layout, and visible loading/error states; record defects and iterate.
+5. **Test the delivered runtime, not just the source.** Use Playwright against the local build and deployed URL. Check asset HTTP responses, actual loaded scene objects, browser console/page errors, core interactions, and responsive layout.
+6. **Keep verification gates separate.** Report source/build tests, functional browser tests, inspected visual QA, deployment completion, and user acceptance as separate facts. A successful GitHub Actions run alone does not prove the live page looks right.
+7. **Maintain evidence and honest status.** Update a project visual-review ledger with commit, capture views, issues, fixes, and what remains unverified. Never claim a screenshot was inspected, a model loaded, or a page was visually checked unless that action actually happened.
