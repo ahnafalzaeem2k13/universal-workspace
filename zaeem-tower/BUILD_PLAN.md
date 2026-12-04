@@ -28,3 +28,14 @@ These are the working defaults, not a claim that this design has already been mo
 
 ## Evidence policy
 A render is not visually verified until it has been opened and reviewed. A test report from an earlier commit is historical, not evidence for a new build. A successful deploy means the files were published; it does not mean the result looks good in the browser.
+
+
+## Architectural references reviewed
+These are precedent studies for design principles, not models to copy:
+
+- [KPF — OCT Tower](https://www.kpf.com/project/oct-tower): faceted crystalline massing, graduated external fins, triple-height atria, and an open landscaped plaza. Translate the lesson into a more legible ZAEEM silhouette and a façade with purposeful depth.
+- [BIG — Qianhai Supertall Towers](https://cdn.big.dk/projects/qianhai-prisma-towers-14924): tapered, gently leaning volumes, planted ledges, and an open public realm. Translate the lesson into planted sky terraces and an inviting ground plane.
+- [KPF — North Bund (Lot 91)](https://www.kpf.com/project/north-bund-lot-91): deep vertical recesses and a distinctive triple-arched crown. Use the idea of a memorable crown, but design a different ZAEEM form.
+- [HOK — PIF Tower](https://www.hok.com/projects/view/pif-tower-cma-riyadh/): layered fins and façade shading that preserve daylight. Use fins as both a design signature and a believable façade system.
+
+**Design synthesis:** create an original, tapered glass landmark with a sculpted split/arched crown, three planted sky-garden breaks, strong vertical champagne-metal fins, and a transparent multi-level podium. The building must read clearly from street level and on a narrow phone screen.
