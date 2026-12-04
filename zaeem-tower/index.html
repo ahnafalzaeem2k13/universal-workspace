@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#030812"><title>ZAEEM TOWER | 3D Landmark</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#030812;color:#eaf7ff;font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}#stage{position:fixed;inset:0}canvas{display:block}.hud{position:fixed;z-index:2;pointer-events:none}.top{top:clamp(18px,4vw,38px);left:clamp(18px,4vw,42px)}.eyebrow{font-size:10px;letter-spacing:.34em;color:#72d8ff;font-weight:700}.name{font-size:clamp(30px,6vw,64px);letter-spacing:.12em;font-weight:300;margin-top:8px;text-shadow:0 0 32px #279cff66}.sub{font-size:10px;letter-spacing:.22em;color:#91adbf;margin-top:9px}.bottom{bottom:25px;left:clamp(18px,4vw,42px);font-size:10px;letter-spacing:.15em;color:#8caebe}.right{right:clamp(18px,4vw,42px);bottom:25px;text-align:right;font-size:10px;letter-spacing:.15em;color:#8caebe}.pill{display:inline-block;border:1px solid #6dd6ff55;padding:9px 13px;border-radius:30px;color:#aeeaff;background:#06132199;backdrop-filter:blur(12px)}#load{position:fixed;inset:0;z-index:4;display:grid;place-items:center;background:#030812;letter-spacing:.25em;font-size:11px;color:#9fe5ff;transition:opacity .6s}#load.off{opacity:0;pointer-events:none}.credit{position:fixed;top:20px;right:25px;color:#65879b;font-size:9px;letter-spacing:.16em}@media(max-width:600px){.credit{display:none}.right{font-size:8px}}
+</style></head><body><div id="stage"></div><div id="load">CONSTRUCTING THE LANDMARK…</div>
+<div class="hud top"><div class="eyebrow">ARCHITECTURAL SIGNATURE · DHAKA</div><div class="name">ZAEEM TOWER</div><div class="sub">A NEW LANDMARK IN LIGHT &amp; GLASS</div></div>
+<div class="credit">DESIGNED FOR ZAEEM</div><div class="hud bottom"><span class="pill">DRAG TO ORBIT</span> &nbsp; <span class="pill">SCROLL TO ZOOM</span></div><div class="hud right">30 STOREYS · SAPPHIRE GLASS<br>LIVE INTERACTIVE 3D</div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+import {OrbitControls} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js';
+import {Reflector} from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/objects/Reflector.js';
+const mount=document.querySelector('#stage'),scene=new THREE.Scene();scene.background=new THREE.Color(0x030812);scene.fog=new THREE.FogExp2(0x030812,.006);
+const camera=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,500);camera.position.set(36,-51,30);
+const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;renderer.outputColorSpace=THREE.SRGBColorSpace;mount.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0x9bdcff,0x07101e,1.45));
+function point(color,power,pos){let l=new THREE.PointLight(color,power,180,1.6);l.position.set(...pos);scene.add(l)}
+point(0x39aaff,260,[22,-18,32]);point(0x124dff,340,[-24,8,25]);point(0xff8b45,95,[0,15,12]);
+const mats={glass:new THREE.MeshPhysicalMaterial({color:0x07334f,metalness:.65,roughness:.16,clearcoat:1,clearcoatRoughness:.08}),blue:new THREE.MeshPhysicalMaterial({color:0x075477,metalness:.62,roughness:.13,clearcoat:1}),steel:new THREE.MeshStandardMaterial({color:0x8ca9b9,metalness:.9,roughness:.23}),dark:new THREE.MeshStandardMaterial({color:0x111d29,metalness:.8,roughness:.25}),warm:new THREE.MeshStandardMaterial({color:0xff9b4b,emissive:0xff5a18,emissiveIntensity:1.2}),white:new THREE.MeshStandardMaterial({color:0xc8efff,emissive:0x49bfff,emissiveIntensity:1.8})};
+const tower=new THREE.Group();scene.add(tower);
+function box(w,h,d,x,y,z,mat,bevel=0){const geo=new THREE.BoxGeometry(w,h,d);const m=new THREE.Mesh(geo,mat);m.position.set(x,y,z);tower.add(m);return m}
+const floors=30,fh=.78,z0=1.6;
+box(24,1.3,19,0,.65,0,mats.dark);
+box(16,2,11,0,2.25,-.2,mats.glass);
+for(let x=-7;x<=7;x+=2){box(.075,1.8,.1,x,2.25,-5.8,mats.steel)}
+box(3.2,1.6,.08,0,2.25,-5.9,mats.warm);
+for(let i=0;i<floors;i++){let z=z0+i*fh,w=10.2-2.2*i/(floors-1),d=8.4-1.6*i/(floors-1);
+box(w,fh*.9,.12,0,z+fh/2,-d/2,mats.glass);box(w,fh*.9,.12,0,z+fh/2,d/2,mats.blue);
+box(.12,fh*.9,d,-w/2,z+fh/2,0,mats.blue);box(.12,fh*.9,d,w/2,z+fh/2,0,mats.glass);
+for(let x=-w/2;x<=w/2+.01;x+=w/8){box(.045,fh*.88,.09,x,z+fh/2,-d/2-.08,mats.steel);box(.045,fh*.88,.09,x,z+fh/2,d/2+.08,mats.steel)}
+for(let y of [-d/2-.08,d/2+.08])box(w+.08,.055,.13,0,z,y,mats.steel);
+for(let x of [-w/2-.08,w/2+.08])box(.13,.055,d+.08,x,z,0,mats.steel);
+if(i%4===1)box(w*.55,.12,.035,0,z+fh*.55,-d/2+.1,mats.warm);
+}
+for(let k=0;k<4;k++)box(8-k*1.05,.46,6.8-k*.8,z0+floors*fh+k*.48,0,0,mats.blue);
+box(.16,4.6,.16,0,z0+floors*fh+3.1,0,mats.steel);
+const sign=document.createElement('canvas');sign.width=1024;sign.height=180;const ctx=sign.getContext('2d');ctx.clearRect(0,0,1024,180);ctx.font='700 112px Arial';ctx.textAlign='center';ctx.fillStyle='#c9f2ff';ctx.shadowColor='#48bfff';ctx.shadowBlur=24;ctx.fillText('ZAEEM TOWER',512,128);const tex=new THREE.CanvasTexture(sign);const sm=new THREE.MeshBasicMaterial({map:tex,transparent:true,side:THREE.DoubleSide});const plaque=new THREE.Mesh(new THREE.PlaneGeometry(7,.95),sm);plaque.position.set(0,3.05,-5.99);tower.add(plaque);
+const plaza=new Reflector(new THREE.PlaneGeometry(220,220),{clipBias:.003,textureWidth:Math.min(innerWidth*devicePixelRatio,2048),textureHeight:Math.min(innerHeight*devicePixelRatio,2048),color:0x1a2b3e});plaza.rotation.x=-Math.PI/2;plaza.position.y=-.025;scene.add(plaza);
+const grid=new THREE.GridHelper(180,60,0x1c83b7,0x0b2b43);grid.position.y=-.015;grid.material.transparent=true;grid.material.opacity=.2;scene.add(grid);
+for(let r of [15,20,26]){let ring=new THREE.Mesh(new THREE.TorusGeometry(r,.025,8,180),mats.steel);ring.rotation.x=Math.PI/2;ring.position.y=.01;scene.add(ring)}
+const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;controls.dampingFactor=.045;controls.target.set(0,14,0);controls.minDistance=13;controls.maxDistance=145;controls.maxPolarAngle=Math.PI*.48;
+setTimeout(()=>document.querySelector('#load').classList.add('off'),500);
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight)});
+function tick(){requestAnimationFrame(tick);controls.update();renderer.render(scene,camera)}tick();
+</script></body></html>
