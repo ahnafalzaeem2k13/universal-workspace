@@ -1,6 +1,6 @@
 # Curated Agent Skills Index
 
-**Installed skills: 131.** Skills are stored in this repository, not in temporary Colab storage.
+**Installed skills: 128.** Skills are stored in this repository, not in temporary Colab storage.
 
 ## Automatic use
 
