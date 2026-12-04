@@ -445,6 +445,17 @@ def stage_05_presentation_export():
     world.node_tree.links.new(sky.outputs["Color"],bg.inputs["Color"])
     bg.inputs["Strength"].default_value=0.42
 
+    # A large matte presentation floor removes the black underside of the sky,
+    # while remaining outside the web GLB asset collection.
+    ground_mat=make_mat("Studio | soft pearl ground",(0.55,0.62,0.63),0.08,0.82)
+    bpy.ops.mesh.primitive_plane_add(size=800, location=(0,0,-0.12))
+    studio_ground=bpy.context.object
+    studio_ground.name="STUDIO | horizon ground"
+    studio_ground.data.materials.append(ground_mat)
+    for col in list(studio_ground.users_collection):
+        col.objects.unlink(studio_ground)
+    PRESENTATION.objects.link(studio_ground)
+
     sun_data=bpy.data.lights.new("Clear daylight sun","SUN")
     sun_data.energy=3.0
     sun_data.angle=math.radians(18)
@@ -457,9 +468,9 @@ def stage_05_presentation_export():
     add_area("Podium fill",(0,-42,27),3800,(1.0,0.93,0.82),22,(0,-4,5))
     add_area("Crown rim",(25,55,175),5200,(0.75,0.87,1.0),26,(0,0,135))
 
-    hero=make_camera("CAMERA | hero three-quarter",(132,-210,145),(0,-1,78),50)
-    front=make_camera("CAMERA | front elevation",(0,-260,120),(0,0,78),55)
-    aerial=make_camera("CAMERA | elevated overview",(178,-185,215),(0,0,38),55)
+    hero=make_camera("CAMERA | hero three-quarter",(150,-250,155),(0,-1,80),40)
+    front=make_camera("CAMERA | front elevation",(0,-310,145),(0,0,80),38)
+    aerial=make_camera("CAMERA | elevated overview",(190,-220,190),(0,0,78),45)
     SCENE.camera=hero
 
     SCENE["Project"]="ZAEEM TOWER"
