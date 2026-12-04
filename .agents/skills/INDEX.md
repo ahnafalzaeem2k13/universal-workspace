@@ -1,6 +1,6 @@
 # Curated Agent Skills Index
 
-**Installed skills: 128.** Skills are stored in this repository, not in temporary Colab storage.
+**Installed skills: 136.** Skills are stored in this repository, not in temporary Colab storage.
 
 ## Automatic use
 
@@ -183,3 +183,11 @@ Run python tools/refresh_agent_skills.py to refresh from upstream. GitHub Action
 - Source: https://github.com/arjun988/blender-skills.git
 - Pinned source commit: 904f095d8f36a6e72adaebb08d07f884a074743d
 - archviz
+
+
+### blender-production — 8 skills
+- Source: https://github.com/EL4CTEO/blender-skills
+- Pinned source commit: 71f20f214239fa50b39b5a5fce7bc374899c9848
+- License: MIT
+- Installed playbooks: blender-core, blender-scene-setup, blender-hardsurface-modeling, blender-pbr-materials, blender-lighting-lookdev, blender-rendering, blender-export-pipelines, blender-asset-qa
+- Compatibility: Blender 5.2 LTS or newer. Upgrade the current Blender 4.0.2 Colab runtime before using the upstream helper scripts.
