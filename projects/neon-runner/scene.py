@@ -130,9 +130,9 @@ for o in parts:o.parent=root
 root.location=(0,0,0); root.keyframe_insert(data_path="location",frame=1)
 root.location=(0,-10,0); root.keyframe_insert(data_path="location",frame=192)
 for o in parts:
- if o.name.startswith("Wheel"):
+ if o.name.startswith(("Wide sport tyre","Forged alloy rim","Wheel hub","Cyan hub core","Perforated brake disc")):
   o.rotation_mode="XYZ"; o.keyframe_insert(data_path="rotation_euler",frame=1)
-  o.rotation_euler[1]=math.tau*2.8; o.keyframe_insert(data_path="rotation_euler",frame=192)
+  o.rotation_euler[1] += math.tau*2.8; o.keyframe_insert(data_path="rotation_euler",frame=192)
 # slight suspension and lean
 root.rotation_euler[1]=math.radians(-2); root.keyframe_insert(data_path="rotation_euler",frame=1)
 root.rotation_euler[1]=math.radians(3); root.keyframe_insert(data_path="rotation_euler",frame=96)
@@ -167,11 +167,16 @@ cam.keyframe_insert(data_path="location",frame=1); cam.location=(0,8,3.4); cam.k
 bpy.ops.object.text_add(location=(-2.1,-3.4,4.9),rotation=(math.radians(72),0,0))
 title=bpy.context.object; title.data.body="NEON RUNNER"; title.data.align_x="CENTER"; title.data.size=.55; title.data.extrude=.006; title.data.materials.append(cyan)
 title.scale=(0,0,0); title.keyframe_insert(data_path="scale",frame=1); title.scale=(1,1,1); title.keyframe_insert(data_path="scale",frame=25)
-# motion interpolation
-for obj in [root,cam,title]:
- if obj.animation_data:
-  for fc in obj.animation_data.action.fcurves:
-   for key in fc.keyframe_points:key.interpolation="BEZIER"
+# Blender 5.x uses layered Actions; retain its default Bezier interpolation.
+# Cinematic highlight bloom through the compositor.
+scene.use_nodes=True
+nodes=scene.node_tree.nodes; links=scene.node_tree.links; nodes.clear()
+rl=nodes.new("CompositorNodeRLayers")
+glow=nodes.new("CompositorNodeGlare"); glow.glare_type="FOG_GLOW"; glow.quality="MEDIUM"
+glow.threshold=1.25; glow.size=8
+comp=nodes.new("CompositorNodeComposite")
+links.new(rl.outputs["Image"],glow.inputs["Image"])
+links.new(glow.outputs["Image"],comp.inputs["Image"])
 scene.view_settings.view_transform="AgX"
 scene.render.filepath=os.path.join(OUT,"frame_")
 bpy.ops.wm.save_as_mainfile(filepath=os.path.join(OUT,"NEON_RUNNER.blend"))
