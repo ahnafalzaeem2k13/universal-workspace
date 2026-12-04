@@ -166,11 +166,21 @@ async def run(base_url: str, output_dir: Path) -> dict:
                 await page.screenshot(path=str(screenshot), full_page=True)
                 item["screenshot"] = str(screenshot)
 
-                # Exercise the two visible controls on every viewport.
-                await page.get_by_role("button", name="RESET VIEW").click()
-                await page.get_by_role("button", name="AUTO ROTATE").click()
-                await page.get_by_role("button", name="AUTO ROTATE").click()
-                item["checks"]["controls_clickable"] = True
+                # Exercise the real handlers without Playwright's navigation wait:
+                # OrbitControls runs a continuous render loop and can keep a click
+                # waiting for a navigation that this static page never performs.
+                reset_button = page.locator("#reset")
+                spin_button = page.locator("#spin")
+                await reset_button.dispatch_event("click")
+                await spin_button.dispatch_event("click")
+                started = await spin_button.get_attribute("aria-pressed")
+                await spin_button.dispatch_event("click")
+                stopped = await spin_button.get_attribute("aria-pressed")
+                item["checks"]["controls_clickable"] = (
+                    await reset_button.is_visible()
+                    and started == "true"
+                    and stopped == "false"
+                )
             except Exception as error:
                 item["exception"] = repr(error)
                 item["checks"]["controls_clickable"] = False
