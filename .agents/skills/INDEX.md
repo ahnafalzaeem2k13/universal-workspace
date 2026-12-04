@@ -1,6 +1,6 @@
 # Curated Agent Skills Index
 
-**Installed skills: 126.** Skills are stored in this repository, not in temporary Colab storage.
+**Installed skills: 131.** Skills are stored in this repository, not in temporary Colab storage.
 
 ## Automatic use
 
@@ -177,3 +177,9 @@ Read the root AGENTS.md first. Select only relevant skills for each task; do not
 ## Updating
 
 Run python tools/refresh_agent_skills.py to refresh from upstream. GitHub Actions also refreshes monthly.
+
+
+### architectural visualization — 1 skill
+- Source: https://github.com/arjun988/blender-skills.git
+- Pinned source commit: 904f095d8f36a6e72adaebb08d07f884a074743d
+- archviz

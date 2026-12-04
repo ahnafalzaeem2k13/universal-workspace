@@ -188,5 +188,14 @@
       "concept-target-visual-gate"
     ],
     "count": 2
+  },
+  {
+    "source": "archviz",
+    "url": "https://github.com/arjun988/blender-skills.git",
+    "commit": "904f095d8f36a6e72adaebb08d07f884a074743d",
+    "skills": [
+      "archviz"
+    ],
+    "count": 1
   }
 ]
