@@ -141,7 +141,8 @@ async def run(base_url: str, output_dir: Path) -> dict:
                         canvas: box ? {width: box.width, height: box.height} : null,
                         loadingDisplay: getComputedStyle(document.querySelector('#loading')).display,
                         scrollWidth: document.documentElement.scrollWidth,
-                        viewportWidth: innerWidth
+                        viewportWidth: innerWidth,
+                        runtime: window.__TOWER_QA__ || null
                       };
                     }"""
                 )
@@ -150,6 +151,16 @@ async def run(base_url: str, output_dir: Path) -> dict:
                 item["checks"]["no_horizontal_overflow"] = (
                     page_info["scrollWidth"] <= page_info["viewportWidth"]
                 )
+                runtime = page_info.get("runtime") or {}
+                item["checks"]["model_loaded_in_scene"] = bool(
+                    runtime.get("loaded") and runtime.get("meshCount", 0) > 0
+                )
+                item["checks"]["model_bounds_valid"] = bool(
+                    runtime.get("size")
+                    and runtime["size"].get("y", 0) > 100
+                    and runtime["size"].get("x", 0) > 20
+                )
+                item["model_runtime"] = runtime
 
                 screenshot = output_dir / f"{name}.png"
                 await page.screenshot(path=str(screenshot), full_page=True)
