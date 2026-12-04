@@ -1,0 +1,19 @@
+{
+  "project": "ZAEEM TOWER",
+  "source_blend": "/content/zaeem_tower/rebuild/output/zaeem_tower.blend",
+  "web_glb": "/content/zaeem_tower/rebuild/output/zaeem_tower.glb",
+  "mesh_objects": 45,
+  "triangles": 45572,
+  "render_engine": "BLENDER_EEVEE",
+  "review_renders": [
+    "hero.png",
+    "front.png",
+    "aerial.png"
+  ],
+  "final_render": "hero-final.png",
+  "known_limits": [
+    "Architectural visualization, not engineering documentation.",
+    "Procedural authored materials, not scanned PBR materials.",
+    "Blender studio lighting is not embedded into the GLB; the browser viewer provides real-time lighting."
+  ]
+}

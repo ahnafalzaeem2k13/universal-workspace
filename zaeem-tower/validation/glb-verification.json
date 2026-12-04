@@ -1,0 +1,17 @@
+{
+  "glb_reimport_success": true,
+  "mesh_objects": 46,
+  "triangles": 45584,
+  "materials": 21,
+  "bounds_min": [
+    -32.0,
+    -29.299999237060547,
+    -1.0
+  ],
+  "bounds_max": [
+    32.0,
+    28.0,
+    161.0
+  ],
+  "all_meshes_have_materials": true
+}
