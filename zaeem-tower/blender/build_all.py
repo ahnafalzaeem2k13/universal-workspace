@@ -442,13 +442,18 @@ def stage_05_presentation_export():
     sky.air_density=1.15
     sky.ozone_density=1.0
     bg=world.node_tree.nodes["Background"]
-    world.node_tree.links.new(sky.outputs["Color"],bg.inputs["Color"])
-    bg.inputs["Strength"].default_value=0.42
+    sky_mix=world.node_tree.nodes.new("ShaderNodeMixRGB")
+    sky_mix.blend_type="MIX"
+    sky_mix.inputs[0].default_value=0.38
+    sky_mix.inputs[2].default_value=(0.18,0.39,0.58,1.0)
+    world.node_tree.links.new(sky.outputs["Color"],sky_mix.inputs[1])
+    world.node_tree.links.new(sky_mix.outputs["Color"],bg.inputs["Color"])
+    bg.inputs["Strength"].default_value=0.72
 
     # A large matte presentation floor removes the black underside of the sky,
     # while remaining outside the web GLB asset collection.
-    ground_mat=make_mat("Studio | soft pearl ground",(0.55,0.62,0.63),0.08,0.82)
-    bpy.ops.mesh.primitive_plane_add(size=800, location=(0,0,-0.12))
+    ground_mat=make_mat("Studio | soft pearl ground",(0.34,0.45,0.49),0.08,0.82)
+    bpy.ops.mesh.primitive_plane_add(size=100000, location=(0,0,-0.12))
     studio_ground=bpy.context.object
     studio_ground.name="STUDIO | horizon ground"
     studio_ground.data.materials.append(ground_mat)
@@ -509,10 +514,26 @@ def stage_05_presentation_export():
         bpy.ops.render.render(write_still=True)
         print("RENDERED:",name,os.path.getsize(SCENE.render.filepath))
     SCENE.render.resolution_percentage=100
-    SCENE.eevee.taa_render_samples=48
+    SCENE.eevee.taa_render_samples=64
     SCENE.camera=hero
+    SCENE.render.filepath=os.path.join(RENDERS,"hero-final.png")
+    bpy.ops.render.render(write_still=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
+    validation={
+        "project":"ZAEEM TOWER",
+        "source_blend":BLEND,
+        "web_glb":GLB,
+        "mesh_objects":sum(1 for o in EXPORT.objects if o.type=="MESH"),
+        "triangles":sum(len(p.vertices)-2 for o in EXPORT.objects if o.type=="MESH" for p in o.data.polygons),
+        "render_engine":SCENE.render.engine,
+        "review_renders":["hero.png","front.png","aerial.png"],
+        "final_render":"hero-final.png",
+        "known_limits":["Architectural visualization, not engineering documentation.","Procedural authored materials, not scanned PBR materials.","Blender studio lighting is not embedded into the GLB; the browser viewer provides real-time lighting."]
+    }
+    with open(os.path.join(OUT,"validation.json"),"w") as report:
+        json.dump(validation,report,indent=2)
     print("FINAL BLEND:",BLEND,os.path.getsize(BLEND))
+    print("VALIDATION:",json.dumps(validation))
 
 # Explicit ordered stages. Each stage saves its own recoverable .blend.
 stage_01_foundation()
