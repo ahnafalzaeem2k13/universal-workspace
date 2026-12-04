@@ -119,6 +119,7 @@ controls.autoRotate=false;
 controls.autoRotateSpeed=.38;
 let model=null, modelBounds=null, fitDistance=260, userInteracted=false;
 let meshCount=0;
+let reflectionStatus={created:false,reason:'not initialized'};
 
 function frameModel(){
  if(!modelBounds)return;
@@ -183,7 +184,7 @@ loader.load('./zaeem_tower.glb',gltf=>{
   }
  });
  modelBounds=new THREE.Box3().setFromObject(model);
- const reflectionStatus=addPoolReflection(model);
+ reflectionStatus=addPoolReflection(model);
  frameModel();
  loading.style.display='none';
 
