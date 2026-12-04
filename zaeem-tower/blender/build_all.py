@@ -303,7 +303,7 @@ def stage_03_crown_and_gardens():
         for i in range(33):
             t=i/32
             x=-8.2+16.4*t
-            z=base_z+7.5*math.sin(math.pi*t)
+            z=base_z+21.0*math.sin(math.pi*t)
             pts.append((x,y,z))
         for a,c in zip(pts[:-1],pts[1:]):
             b.cylinder(a,c,0.28,"champagne",12)
@@ -315,7 +315,7 @@ def stage_03_crown_and_gardens():
     b.cylinder((0,0,base_z+7.2),(0,0,base_z+13.2),0.15,"champagne",12,0.035)
     # Roof garden crowns and parapets.
     for side,floors in zip(centers,(40,38)):
-        z=6.5+floors*0.92
+        z=z0+floors*fh
         b.box((side,0,z+0.18),(6.8,6.3,0.3),"paving_alt")
         for y in (-2.8,2.8):
             b.box((side,y,z+0.55),(6.3,0.16,0.85),"glass_silver")
