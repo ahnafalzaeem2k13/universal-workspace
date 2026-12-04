@@ -166,18 +166,28 @@ async def run(base_url: str, output_dir: Path) -> dict:
                 await page.screenshot(path=str(screenshot), full_page=True)
                 item["screenshot"] = str(screenshot)
 
-                # Exercise the real handlers without Playwright's navigation wait:
-                # OrbitControls runs a continuous render loop and can keep a click
-                # waiting for a navigation that this static page never performs.
+                # Use real pointer input, but avoid locator.click's navigation
+                # wait on this continuously-rendering static Three.js page.
                 reset_button = page.locator("#reset")
                 spin_button = page.locator("#spin")
-                await reset_button.dispatch_event("click")
-                await spin_button.dispatch_event("click")
+                reset_box = await reset_button.bounding_box()
+                spin_box = await spin_button.bounding_box()
+                await page.mouse.click(
+                    reset_box["x"] + reset_box["width"] / 2,
+                    reset_box["y"] + reset_box["height"] / 2,
+                )
+                await page.mouse.click(
+                    spin_box["x"] + spin_box["width"] / 2,
+                    spin_box["y"] + spin_box["height"] / 2,
+                )
                 started = await spin_button.get_attribute("aria-pressed")
-                await spin_button.dispatch_event("click")
+                await page.mouse.click(
+                    spin_box["x"] + spin_box["width"] / 2,
+                    spin_box["y"] + spin_box["height"] / 2,
+                )
                 stopped = await spin_button.get_attribute("aria-pressed")
                 item["checks"]["controls_clickable"] = (
-                    await reset_button.is_visible()
+                    bool(reset_box and spin_box)
                     and started == "true"
                     and stopped == "false"
                 )
