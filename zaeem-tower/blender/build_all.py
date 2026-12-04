@@ -36,6 +36,7 @@ SCENE.render.image_settings.file_format = "PNG"
 SCENE.render.image_settings.color_mode = "RGBA"
 SCENE.render.film_transparent = False
 SCENE.view_settings.view_transform = "AgX"
+SCENE.view_settings.look = "AgX - Medium High Contrast"
 if hasattr(SCENE, "eevee"):
     SCENE.eevee.taa_render_samples = 48
     if hasattr(SCENE.eevee, "use_gtao"):
@@ -66,8 +67,8 @@ def make_mat(name, color, metallic=0.0, roughness=0.35, emission=None):
     return m
 
 M = {
-    "glass_blue": make_mat("01 | Ocean-blue low-E glazing", (0.075, 0.24, 0.34), 0.52, 0.19),
-    "glass_silver": make_mat("02 | Silver-blue vision glass", (0.28, 0.46, 0.52), 0.36, 0.23),
+    "glass_blue": make_mat("01 | Ocean-blue low-E glazing", (0.018, 0.095, 0.18), 0.38, 0.22),
+    "glass_silver": make_mat("02 | Silver-blue vision glass", (0.095, 0.25, 0.34), 0.26, 0.27),
     "glass_deep": make_mat("03 | Deep shadow glazing", (0.025, 0.085, 0.13), 0.48, 0.2),
     "champagne": make_mat("04 | Brushed champagne titanium", (0.58, 0.39, 0.19), 0.82, 0.24),
     "silver": make_mat("05 | Satin architectural aluminium", (0.58, 0.67, 0.69), 0.78, 0.26),
@@ -226,9 +227,9 @@ def stage_02_tower_massing():
     for side, floors, tag in wings:
         for i in range(floors):
             t=i/max(1,floors-1)
-            w=8.7-1.45*t
-            d=8.1-1.15*t
-            cx=side + (0.34 if side < 0 else -0.28)*math.sin(t*math.pi)
+            w=9.0-2.1*t
+            d=8.2-1.2*t
+            cx=side + (0.82 if side < 0 else -0.72)*math.sin(t*math.pi)
             cy=0.20*math.sin(t*math.pi*1.7)
             z=z0+i*floor_h
             # Slim floor plates remain visible as shadow-line reveals.
@@ -257,28 +258,23 @@ def stage_02_tower_massing():
                 b.box((cx,cy-d/2-0.165,z+floor_h*0.23),(w*0.64,0.035,0.1),"warm")
         # Outer edge crown / roof garden lip.
         top=z0+floors*floor_h
-        tw,td=8.7-1.45,8.1-1.15
+        tw,td=9.0-2.1,8.2-1.2
         b.box((side,0,top+0.08),(tw+0.55,td+0.55,0.22),"champagne")
         b.box((side,0,top+0.22),(tw-0.7,td-0.7,0.10),"green")
-        # One sweeping helical titanium ribbon around each blade.
-        for j in range(68):
-            t0=j/68
-            t1=(j+1)/68
-            def ribbon_point(t):
-                ww=8.7-1.45*t
-                dd=8.1-1.15*t
-                angle=math.tau*0.46*t + (0.0 if side<0 else math.pi*0.72)
-                return (side+(0.34 if side<0 else -0.28)*math.sin(t*math.pi)+(ww/2+0.28)*math.cos(angle),
-                        0.20*math.sin(t*math.pi*1.7)+(dd/2+0.28)*math.sin(angle),
-                        z0+t*floors*floor_h)
-            b.cylinder(ribbon_point(t0),ribbon_point(t1),0.105,"champagne",8)
+        # Sculptural full-height champagne fins give each tapered blade a recognisable edge.
+        for fin_x in (-3.15,3.15):
+            b.box((side+fin_x,-4.48,z0+floors*floor_h*0.5),
+                  (0.30,0.34,floors*floor_h*0.98),"champagne")
+        # Outer recessed graphite reveal creates depth in side elevation.
+        b.box((side+(-4.42 if side<0 else 4.42),0,z0+floors*floor_h*0.5),
+              (0.16,0.20,floors*floor_h*0.94),"graphite")
     b.flush()
     save_checkpoint("02_tower_massing")
 
 # ---- STAGE 03: sky gardens, skybridges, sculptural crown ---------------------
 def stage_03_crown_and_gardens():
     b = MeshBatch("03 CROWN AND SKY GARDENS")
-    z0,fh=6.5,0.92
+    z0,fh=7.2,3.15
     centers=[-5.55,5.55]
     # Three elevated garden breaks; the central bridges become visible from the hero angle.
     for floor in (11,23,34):
@@ -296,8 +292,17 @@ def stage_03_crown_and_gardens():
             b.box((x,0,z+0.46),(1.25,3.8,0.42),"stone")
             b.box((x,0,z+0.71),(1.0,3.5,0.12),"green")
             b.sphere((x,0,z+1.15),0.68,"green_light",9,5)
+        # Three open-air planted sky terraces on the front of each tower.
+        for side in centers:
+            b.box((side,-6.45,z),(9.0,4.3,0.38),"champagne")
+            b.box((side,-6.45,z+0.22),(8.5,3.9,0.12),"paving")
+            b.box((side,-8.35,z+0.88),(8.1,0.12,1.18),"glass_silver")
+            for px in (-3.3,-1.8,1.8,3.3):
+                b.box((side+px,-7.65,z+0.50),(1.15,0.82,0.50),"stone")
+                b.box((side+px,-7.65,z+0.82),(0.98,0.65,0.12),"green")
+                b.sphere((side+px,-7.65,z+1.42),0.62,"green_light",9,5)
     # The split crown: two parallel sculptural arches frame a high open portal.
-    base_z=6.5+40*0.92+0.3
+    base_z=7.2+40*3.15+0.3
     for y in (-3.8,3.8):
         pts=[]
         for i in range(33):
@@ -306,13 +311,13 @@ def stage_03_crown_and_gardens():
             z=base_z+21.0*math.sin(math.pi*t)
             pts.append((x,y,z))
         for a,c in zip(pts[:-1],pts[1:]):
-            b.cylinder(a,c,0.28,"champagne",12)
+            b.cylinder(a,c,0.42,"champagne",14)
     # Cross ties and a central beacon emphasize the crown.
     for x in [-7,-5,-3,-1,1,3,5,7]:
         t=(x+8.2)/16.4
-        z=base_z+7.5*math.sin(math.pi*t)
-        b.cylinder((x,-3.8,z),(x,3.8,z),0.095,"silver",8)
-    b.cylinder((0,0,base_z+7.2),(0,0,base_z+13.2),0.15,"champagne",12,0.035)
+        z=base_z+21.0*math.sin(math.pi*t)
+        b.cylinder((x,-3.8,z),(x,3.8,z),0.16,"silver",10)
+    b.cylinder((0,0,base_z+20.5),(0,0,base_z+27.5),0.15,"champagne",12,0.035)
     # Roof garden crowns and parapets.
     for side,floors in zip(centers,(40,38)):
         z=z0+floors*fh
@@ -425,24 +430,31 @@ def stage_05_presentation_export():
     world=bpy.data.worlds.new("ZAEEM | bright blue daylight")
     SCENE.world=world
     world.use_nodes=True
-    world.node_tree.nodes["Background"].inputs[0].default_value=(0.48,0.66,0.78,1)
-    world.node_tree.nodes["Background"].inputs[1].default_value=0.65
+    sky=world.node_tree.nodes.new("ShaderNodeTexSky")
+    sky.sky_type="NISHITA"
+    sky.sun_elevation=math.radians(38)
+    sky.sun_rotation=math.radians(225)
+    sky.air_density=1.15
+    sky.ozone_density=1.0
+    bg=world.node_tree.nodes["Background"]
+    world.node_tree.links.new(sky.outputs["Color"],bg.inputs["Color"])
+    bg.inputs["Strength"].default_value=0.42
 
     sun_data=bpy.data.lights.new("Clear daylight sun","SUN")
-    sun_data.energy=2.0
+    sun_data.energy=3.0
     sun_data.angle=math.radians(18)
     sun=bpy.data.objects.new("Clear daylight sun",sun_data)
     PRESENTATION.objects.link(sun)
     sun.location=(-45,-55,85)
     aim(sun,(0,0,15))
-    add_area("Warm key softbox",(38,-45,58),5200,(1.0,0.86,0.68),24,(0,0,23))
-    add_area("Cool sky fill",(-38,16,46),4800,(0.58,0.78,1.0),26,(0,0,25))
-    add_area("Podium fill",(0,-28,18),2600,(1.0,0.93,0.82),16,(0,-4,5))
-    add_area("Crown rim",(10,25,62),4200,(0.75,0.87,1.0),18,(0,0,40))
+    add_area("Warm key softbox",(75,-105,115),7200,(1.0,0.87,0.73),32,(0,0,62))
+    add_area("Cool sky fill",(-82,30,105),6500,(0.58,0.78,1.0),36,(0,0,70))
+    add_area("Podium fill",(0,-42,27),3800,(1.0,0.93,0.82),22,(0,-4,5))
+    add_area("Crown rim",(25,55,175),5200,(0.75,0.87,1.0),26,(0,0,135))
 
-    hero=make_camera("CAMERA | hero three-quarter",(62,-82,56),(0,-1,24),42)
-    front=make_camera("CAMERA | front elevation",(0,-100,33),(0,0,24),45)
-    aerial=make_camera("CAMERA | elevated overview",(54,-58,91),(0,0,15),45)
+    hero=make_camera("CAMERA | hero three-quarter",(132,-210,145),(0,-1,78),50)
+    front=make_camera("CAMERA | front elevation",(0,-260,120),(0,0,78),55)
+    aerial=make_camera("CAMERA | elevated overview",(178,-185,215),(0,0,38),55)
     SCENE.camera=hero
 
     SCENE["Project"]="ZAEEM TOWER"
