@@ -187,8 +187,13 @@ def stage_01_foundation():
     b.box((0,0,0.35),(64,56,0.7),"paving")
     b.box((0,-25,0.76),(50,5,0.12),"paving_alt")
     b.box((0,-28.1,0.2),(62,2.4,0.28),"road")
-    # Multi-level podium mass and light-stone structural cores.
-    b.box((0,0,3.0),(30,24,5.3),"stone")
+    # Low stone base, separated structural cores, and open public lobby.
+    b.box((0,0,1.35),(30,24,2.0),"stone")
+    for x in (-11.7,11.7):
+        for y in (-8.7,8.7):
+            b.box((x,y,3.25),(2.2,2.2,4.0),"stone")
+    for x in (-8.5,8.5):
+        b.box((x,1.0,3.25),(2.5,7.0,4.0),"concrete")
     b.box((0,0,5.7),(27.8,21.5,0.42),"concrete")
     # Transparent ground-level lobby: four faces of clear glazing.
     b.box((0,-12.12,3.05),(25.2,0.22,4.35),"glass_silver")
@@ -222,7 +227,7 @@ def stage_01_foundation():
 # ---- STAGE 02: paired tapered tower blades and curtain wall -----------------
 def stage_02_tower_massing():
     b = MeshBatch("02 TOWER")
-    z0, floor_h = 6.5, 0.92
+    z0, floor_h = 7.2, 3.15
     wings = [(-5.55,40,"A"),(5.55,38,"B")]
     for side, floors, tag in wings:
         for i in range(floors):
