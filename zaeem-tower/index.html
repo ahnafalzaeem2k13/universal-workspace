@@ -71,7 +71,7 @@ const stage=document.querySelector('#stage');
 const loading=document.querySelector('#loading');
 const errorBox=document.querySelector('#error');
 const scene=new THREE.Scene();
-scene.background=new THREE.Color(0xc4d9e5);
+scene.background=new THREE.Color(0xb8d0df);
 
 const camera=new THREE.PerspectiveCamera(40,innerWidth/innerHeight,.1,5000);
 const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -79,7 +79,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.08;
+renderer.toneMappingExposure=1.0;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
@@ -91,9 +91,9 @@ scene.environment=pmrem.fromScene(room,.04).texture;
 room.dispose();
 pmrem.dispose();
 
-const hemi=new THREE.HemisphereLight(0xe9f7ff,0x8297a2,2.1);
+const hemi=new THREE.HemisphereLight(0xe9f7ff,0x8297a2,1.5);
 scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffefd7,3.2);
+const sun=new THREE.DirectionalLight(0xffefd7,2.4);
 sun.position.set(-150,210,125);
 sun.castShadow=true;
 sun.shadow.mapSize.set(1024,1024);
@@ -101,10 +101,10 @@ sun.shadow.camera.left=-120;sun.shadow.camera.right=120;
 sun.shadow.camera.top=180;sun.shadow.camera.bottom=-100;
 sun.shadow.bias=-0.00015;
 scene.add(sun);
-const fill=new THREE.DirectionalLight(0x9bcdf0,1.6);
+const fill=new THREE.DirectionalLight(0x9bcdf0,0.95);
 fill.position.set(130,95,-140);
 scene.add(fill);
-const rim=new THREE.DirectionalLight(0xffffff,1.15);
+const rim=new THREE.DirectionalLight(0xffffff,0.65);
 rim.position.set(40,170,180);
 scene.add(rim);
 
@@ -178,7 +178,7 @@ loader.load('./zaeem_tower.glb',gltf=>{
    o.castShadow=true;
    o.receiveShadow=true;
    if(o.material){
-    o.material.envMapIntensity=1.35;
+    o.material.envMapIntensity=1.0;
     o.material.needsUpdate=true;
    }
   }
