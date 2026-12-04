@@ -79,7 +79,7 @@ renderer.setPixelRatio(Math.min(devicePixelRatio,2));
 renderer.setSize(innerWidth,innerHeight);
 renderer.outputColorSpace=THREE.SRGBColorSpace;
 renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.18;
+renderer.toneMappingExposure=1.08;
 renderer.shadowMap.enabled=true;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 stage.appendChild(renderer.domElement);
@@ -128,7 +128,7 @@ function frameModel(){
  const vFov=THREE.MathUtils.degToRad(camera.fov);
  const fitHeight=(size.y*.5)/Math.tan(vFov*.5);
  const fitWidth=(size.x*.5)/(Math.tan(vFov*.5)*camera.aspect);
- fitDistance=Math.max(fitHeight,fitWidth)*(camera.aspect>1.25?.98:1.12);
+ fitDistance=Math.max(fitHeight,fitWidth)*(camera.aspect>1.25?1.32:1.22);
  const direction=new THREE.Vector3(.55,.34,1).normalize();
  camera.position.copy(center).addScaledVector(direction,fitDistance);
  camera.near=Math.max(.1,fitDistance/1500);
