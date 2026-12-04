@@ -450,16 +450,29 @@ def stage_05_presentation_export():
     world.node_tree.links.new(sky_mix.outputs["Color"],bg.inputs["Color"])
     bg.inputs["Strength"].default_value=0.72
 
-    # A large matte presentation floor removes the black underside of the sky,
-    # while remaining outside the web GLB asset collection.
-    ground_mat=make_mat("Studio | soft pearl ground",(0.34,0.45,0.49),0.08,0.82)
-    bpy.ops.mesh.primitive_plane_add(size=100000, location=(0,0,-0.12))
-    studio_ground=bpy.context.object
-    studio_ground.name="STUDIO | horizon ground"
-    studio_ground.data.materials.append(ground_mat)
-    for col in list(studio_ground.users_collection):
-        col.objects.unlink(studio_ground)
-    PRESENTATION.objects.link(studio_ground)
+    # A cyclorama backdrop: a continuous floor-to-wall curve, so the
+    # hero render has no harsh flat-ground horizon. This is studio-only,
+    # never included in the exported building GLB.
+    studio_mat=make_mat("Studio | cool pearl cyclorama",(0.34,0.46,0.52),0.0,0.92)
+    profile=[(-1200.0,-0.12),(150.0,-0.12)]
+    radius=80.0
+    for j in range(1,25):
+        angle=-math.pi/2 + (math.pi/2)*j/24
+        profile.append((150.0+radius*math.cos(angle),
+                        radius-0.12+radius*math.sin(angle)))
+    profile.append((230.0,1100.0))
+    width=1400.0
+    n=len(profile)
+    verts=[(-width,y,z) for y,z in profile]+[(width,y,z) for y,z in profile]
+    faces=[(i,i+1,n+i+1,n+i) for i in range(n-1)]
+    backdrop_mesh=bpy.data.meshes.new("Studio | seamless curved cyclorama")
+    backdrop_mesh.from_pydata(verts,[],faces)
+    backdrop_mesh.materials.append(studio_mat)
+    backdrop_mesh.update()
+    backdrop=bpy.data.objects.new("STUDIO | seamless cyclorama",backdrop_mesh)
+    PRESENTATION.objects.link(backdrop)
+    for poly in backdrop_mesh.polygons:
+        poly.use_smooth=True
 
     sun_data=bpy.data.lights.new("Clear daylight sun","SUN")
     sun_data.energy=3.0
