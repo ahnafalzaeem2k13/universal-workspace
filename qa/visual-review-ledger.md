@@ -7,7 +7,8 @@ Use `zaeem-tower/BUILD_PLAN.md` as the fixed acceptance brief. Review actual Ble
 
 | Round | Commit | Evidence inspected | Findings | Changes | Status |
 |---|---|---|---|---|---|
-| 0 — previous attempt | `5c2e13a9dc7d50972a6d7f5a59523985521911b2` | No fresh screenshots opened in this review | The user reported the previous result was too dark and visually poor. The source had a Blender GLB and brighter materials, but that alone did not establish acceptable visual quality. | Rebuild plan and screenshot QA workflow prepared | Not visually verified |
+| 0 — previous attempt | `5c2e13a9dc7d50972a6d7f5a59523985521911b2` | No captures available | The user reported the previous result was too dark and visually poor. | Rebuild plan and screenshot QA workflow prepared | Not visually verified |
+| 1 — current live viewer baseline | `5f51cba073b9cf268fe16eaa614885d474ce2a26` | Opened desktop, iPad, and mobile Playwright captures in `qa/visual-evidence/current-live/` | Model loads, but tower is clipped above frame and pushed right; mobile crops it more severely and title collides with the tower. Oversized dark empty foreground dominates; podium/site detail is weak; silhouette still reads as a repetitive glass slab. Browser HTTP 200, GLB response 200, canvas present, loading overlay hidden, and no captured console/page/request errors. | Baseline screenshots saved for comparison; full composition and architecture redesign required | **FAIL — visual gate** |
 
 ## Required capture set for each review
 - Blender render: front, three-quarter hero, and elevated/rear view.
