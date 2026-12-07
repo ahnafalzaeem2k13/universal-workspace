@@ -11,7 +11,7 @@ const fromB64url = (value) =>
   );
 
 const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
-const MAX_UPLOAD_BYTES = 5 * 1024 ** 4;
+const MAX_UPLOAD_BYTES = 5_000_000_000_000;
 const MAX_CHUNK_BYTES = 8 * 1024 * 1024;
 const MAX_DOWNLOAD_BYTES = 1024 * 1024 * 1024;
 const UPLOAD_TTL_SECONDS = 24 * 60 * 60;
@@ -547,7 +547,7 @@ export default {
         const form = await request.formData();
         const file = form.get("file");
         if (!(file instanceof File)) return json({ error: "Multipart field 'file' is required" }, 400);
-        if (file.size > MAX_UPLOAD_BYTES) return json({ error: "File exceeds the 5 TiB upload limit" }, 413);
+        if (file.size > 5 * 1024 * 1024) return json({ error: "Multipart uploads are limited to 5 MiB; use the resumable upload route for larger files" }, 413);
 
         const name = safeName(file.name);
         if (!name) return json({ error: "A valid file name is required" }, 400);
