@@ -210,7 +210,7 @@ async function serveSignedImagePreview(env, fileId, url) {
 function safeName(value) {
   if (typeof value !== "string") return "";
   return value
-    .replace(/[\/\u0000-\u001f\u007f]/g, "_")
+    .replace(/[\\/\u0000-\u001f\u007f]/g, "_")
     .trim()
     .slice(0, 240);
 }
@@ -604,7 +604,7 @@ export default {
         let driveQuery = "trashed=false";
 
         if (query) {
-          const escaped = query.replace(/\/g, "\\\\").replace(/'/g, "\\'");
+          const escaped = query.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
           driveQuery += " and name contains '" + escaped + "'";
         }
 
