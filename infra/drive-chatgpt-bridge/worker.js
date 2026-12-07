@@ -623,7 +623,16 @@ export default {
 
       return json({ error: "Not found" }, 404);
     } catch (error) {
-      return json({ error: "Bridge request failed", details: String(error).slice(0, 300) }, 502);
+      const details = String(error).slice(0, 300);
+      const needsScope = details.includes("Upload permission is not authorized yet");
+      return json(
+        {
+          error: needsScope ? "Additional Google Drive authorization required" : "Bridge request failed",
+          details,
+          ...(needsScope ? { reauthorizationUrl: "/oauth/start" } : {}),
+        },
+        needsScope ? 403 : 502,
+      );
     }
   },
 };
