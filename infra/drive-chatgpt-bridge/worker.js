@@ -293,6 +293,57 @@ async function serveAssistantLatestImage(env, ticket) {
   return new Response(response.body, { status: 200, headers });
 }
 
+
+async function serveAssistantImageUpload(request, env, ticket) {
+  const key = "assistant_upload:" + ticket;
+  const raw = await env.TOKEN_STORE.get(key);
+  if (!raw) return json({ error: "Assistant upload ticket is missing, expired, or already used" }, 403);
+  await env.TOKEN_STORE.delete(key);
+
+  let grant;
+  try {
+    grant = JSON.parse(raw);
+  } catch {
+    return json({ error: "Invalid assistant upload ticket" }, 403);
+  }
+  if (
+    grant?.action !== "upload-image" ||
+    !Number.isSafeInteger(grant.expiresAt) ||
+    grant.expiresAt < Math.floor(Date.now() / 1000)
+  ) {
+    return json({ error: "Assistant upload ticket is invalid or expired" }, 403);
+  }
+
+  const name = safeName(grant.name || "ChatGPT_edited_image.jpg");
+  if (!name || !/\.jpe?g$/i.test(name)) return json({ error: "Only a new JPEG image can be uploaded" }, 400);
+  const maxBytes = 5 * 1024 * 1024;
+  const declaredLength = Number(request.headers.get("content-length") || 0);
+  if (declaredLength < 1 || declaredLength > maxBytes) {
+    return json({ error: "Image upload must be between 1 byte and 5 MiB", maxBytes }, 413);
+  }
+
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.byteLength !== declaredLength || bytes.byteLength > maxBytes) {
+    return json({ error: "Image body length is invalid or exceeds 5 MiB" }, 413);
+  }
+
+  const accessToken = await token(env, true);
+  const form = new FormData();
+  form.append("metadata", new Blob([JSON.stringify({ name, mimeType: "image/jpeg" })], { type: "application/json" }));
+  form.append("file", new Blob([bytes], { type: "image/jpeg" }), name);
+  const response = await fetch(
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=" +
+      encodeURIComponent(DRIVE_FILE_FIELDS),
+    {
+      method: "POST",
+      headers: { authorization: "Bearer " + accessToken },
+      body: form,
+    },
+  );
+  if (!response.ok) return driveError(response, "Could not upload the new assistant image");
+  return json({ file: await response.json(), createdOnly: true }, 201);
+}
+
 function safeName(value) {
   if (typeof value !== "string") return "";
   return value
@@ -556,6 +607,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+
+
+    const assistantUploadMatch = /^\/assistant\/upload-image\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+    if (assistantUploadMatch && request.method === "POST") {
+      try {
+        return await serveAssistantImageUpload(request, env, assistantUploadMatch[1]);
+      } catch (error) {
+        return json({ error: "Assistant image upload failed", details: String(error).slice(0, 200) }, 502);
+      }
+    }
 
     const assistantLatestMatch = /^\/assistant\/latest-image\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
     if (assistantLatestMatch && request.method === "GET") {
