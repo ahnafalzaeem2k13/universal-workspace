@@ -1,46 +1,67 @@
 # Drive bridge verification checkpoint
 
 **Updated:** 2026-12-07 (Asia/Dhaka)  
-**State:** Cloudflare read-only bridge deployed; pagination and download limits tested.
+**State:** New-file upload and Workspace export code deployed; Google re-consent for `drive.file` is still required before uploads/folder creation can be used.
 
-## Verified in this session
+## Deployed changes
 
-- Cloudflare Worker `drive-chatgpt-bridge` is deployed at the URL in `README.md`.
-- A safe deployment inherited all three secret bindings; subsequent settings inspection confirmed `API_BEARER_TOKEN`, `CLIENT_SECRET`, and `TOKEN_ENCRYPTION_KEY` remain secret bindings, and the `TOKEN_STORE` KV binding remains attached.
-- A fresh Colab runtime authenticated to `GET /api/files` successfully (HTTP 200). This verified that the Worker refreshed its stored Google OAuth token.
-- The current listing returned 32 files/folders, no additional page beyond the first 100, and the first item was the newest modified item.
-- Pagination was tested with two consecutive 5-item pages: both returned HTTP 200, the second request accepted the first page's `nextPageToken`, and the two page ID sets were disjoint.
-- Binary download of two HEIC images returned HTTP 200; both were converted to JPEG previews for visual inspection.
-- A saved text checkpoint downloaded successfully.
-- `colab_client.py` was imported from GitHub and tested against the live Worker: file listing, download, and overwrite refusal all passed.
-- The Worker now enforces the 25 MiB download cap both from `Content-Length` and while reading a response whose length is absent. The >25 MiB rejection branch has not yet been exercised with a large test fixture.
-- All tests used read-only API calls. No Drive source files were changed, moved, or deleted.
+- Cloudflare Worker `drive-chatgpt-bridge` deployed at the URL in `README.md`.
+- Google scope configuration now requests both:
+  - `https://www.googleapis.com/auth/drive.readonly`
+  - `https://www.googleapis.com/auth/drive.file`
+- The OAuth callback now checks every requested scope separately. The previous combined-scope comparison bug is fixed.
+- Existing Cloudflare secret bindings remain attached: `API_BEARER_TOKEN`, `CLIENT_SECRET`, and `TOKEN_ENCRYPTION_KEY`. The existing `TOKEN_STORE` KV namespace also remains attached.
+- The Cloudflare deployment API reported success for the updated Worker.
+- New routes deployed: resumable upload session creation, chunk upload, upload-status reconciliation, empty-file multipart upload, new folder creation, and Google Workspace file export.
+- Upload sessions keep the Google resumable URL in KV (not in client responses) and expire after 24 hours.
+- No rename, move, overwrite, or delete endpoint was added.
+- The Python client in `colab_client.py` now supports resumable new-file uploads, folder creation, Workspace exports, bounded streaming downloads and pagination.
 
-## Durable components
+## Authorization still required
 
-- Cloudflare Worker code and configuration are deployed independently of Colab.
-- The encrypted OAuth refresh token is stored in Cloudflare KV.
-- Worker secrets remain in Cloudflare Secret bindings.
-- Worker source, a reusable Python client, operating instructions, and this checkpoint are versioned in this directory.
+The Worker requests `drive.file`, but the stored Google refresh token was originally authorized only for `drive.readonly`. The new scope is **not active yet**.
 
-## Known limitations (do not describe the setup as fully always-on)
+1. Open the Worker OAuth start link in a browser:  
+   `https://drive-chatgpt-bridge.ahnafalzaeem2k13-3e5.workers.dev/oauth/start`
+2. Sign in to the same Google account used for Drive.
+3. Review and approve the requested Drive file access.
+4. The callback must return success and list both scopes. If Google reports a missing scope, add `drive.file` under the Google Cloud project's OAuth Data Access screen, then retry consent.
+5. Only after this succeeds should upload and folder creation tests be run.
 
-1. **Colab sessions are temporary.** Reuse a working runtime/session if available; otherwise create a fresh CPU runtime on demand. Free Colab does not guarantee a fixed runtime lifetime, availability, or idle timeout. Official reference: https://research.google.com/colaboratory/faq.html
-2. **No direct Free-plan ChatGPT custom MCP connection is configured.** This workflow currently calls the bridge through the available Colab MCP execution tool. OpenAI's current custom MCP connection documentation lists Business and Enterprise/Edu availability; Pro supports read/fetch permissions. Official reference: https://help.openai.com/en/articles/12584461-connecting-custom-mcp-servers-in-chatgpt
-3. Workspace-native Google Docs/Sheets/Slides export is not implemented; the current binary endpoint is intended for ordinary uploaded files such as images, text, PDFs and archives.
+Existing read/list/download access uses the previously stored read-only authorization and should continue to work while re-consent is pending.
+
+## Limits and behavior
+
+- Maximum declared upload size: 5 TiB per file (Google Drive quota and API limits still apply).
+- Maximum chunk request: 8 MiB; non-final chunks must be multiples of 256 KiB.
+- Upload session TTL: 24 hours.
+- Downloads: 1 GiB maximum per request, with streaming and optional HTTP Range forwarding.
+- Each upload creates a **new** Drive file. The bridge does not implement overwrite, rename, move or delete.
+- Google Workspace export formats are allowlisted; actual formats depend on the source file type and Google export support.
+- RAR/7z/APK processing is done in Colab only when the required safe inspection/extraction tools are available. The bridge itself stores/transfers bytes and does not execute APKs or archive contents.
+
+## Verification performed in this turn
+
+- GitHub source update succeeded for the Worker and Colab client.
+- Cloudflare Worker upload/deploy API returned `success: true`.
+- Cloudflare settings inspection confirmed the new `DRIVE_SCOPE` value and preservation of all three secret bindings plus the KV namespace binding.
+- Worker deployment compiled successfully in Cloudflare's upload API.
+- Live authenticated listing/download regression and the new upload endpoints have **not yet been re-tested in this turn**; upload tests must wait until Google re-consent is completed.
+- No Drive file or folder has been created, edited, moved, overwritten or deleted in this turn.
 
 ## Resume procedure
 
-1. Verify the Cloudflare Worker bindings without reading or exposing secret values.
-2. Check for a live Colab runtime/session; reuse it only if healthy. Otherwise create a standard CPU runtime (no GPU required for listing/download).
-3. Fetch this checkpoint and the Drive auto-resume protocol before resuming a saved image-analysis project.
-4. Use `colab_client.py` with the Worker base URL and bearer token supplied privately at runtime. Never commit or print the token.
-5. Use `list_all_files()` to enumerate all pages. Download only the selected file, convert HEIC/unsupported formats locally, and render actual pixels for visual analysis.
-6. Keep the Drive original read-only. Save derived files separately, and update a checkpoint after meaningful project work.
+1. Complete Google re-consent at `/oauth/start` and confirm the callback grants both scopes.
+2. Reuse a live Colab CPU runtime or create one when needed; free runtime availability is not guaranteed.
+3. Set `DRIVE_BRIDGE_URL` and `DRIVE_BRIDGE_TOKEN` privately in the runtime. Never paste/print the token or commit it.
+4. Import `colab_client.py` from this repository.
+5. Test listing first; then create a throwaway test folder and upload a harmless small test file. Verify the file in Drive before using the workflow on real outputs.
+6. Use `upload_file()` to upload generated outputs under new names. Keep original files unchanged.
+7. Update this checkpoint after a successful live upload test.
 
 ## Security notes
 
-- OAuth scope: `https://www.googleapis.com/auth/drive.readonly`.
-- Never commit Google OAuth client secrets, refresh tokens, `TOKEN_ENCRYPTION_KEY`, or `API_BEARER_TOKEN`.
-- Do not change `TOKEN_ENCRYPTION_KEY` while the encrypted OAuth token remains in KV; doing so requires fresh Google authorization.
-- The Worker exposes no Drive upload, edit, move, or delete endpoint.
+- Do not commit Google OAuth client secrets, refresh tokens, `TOKEN_ENCRYPTION_KEY`, or `API_BEARER_TOKEN`.
+- Do not rotate `TOKEN_ENCRYPTION_KEY` without planning a new OAuth authorization.
+- The Google resumable upload URL is treated as a secret capability and stays in KV.
+- Avoid parallel chunks for the same upload. The client sends sequential chunks and reconciles the committed offset after interruption.
