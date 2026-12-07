@@ -91,6 +91,8 @@ class DriveBridgeClient:
         if not re.fullmatch(r"[A-Za-z0-9_-]+", file_id):
             raise ValueError("Invalid Drive file ID")
         target = Path(destination)
+        if target.exists():
+            raise FileExistsError(f"Refusing to overwrite existing file: {target}")
         target.parent.mkdir(parents=True, exist_ok=True)
         partial = target.with_name(target.name + ".part")
         response = self._request(
