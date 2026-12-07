@@ -99,6 +99,12 @@ The bridge transfers arbitrary Drive file bytes; it does not execute uploaded co
 
 Processing-library availability is checked in the runtime when needed. This documentation does not claim every codec or archive tool is preinstalled.
 
+## Colab starter notebook
+
+Open the [Drive File Workspace notebook](https://colab.research.google.com/github/ahnafalzaeem2k13/universal-workspace/blob/main/infra/drive-chatgpt-bridge/Drive_File_Workspace.ipynb) in Colab. It installs optional parsers, loads the current client from GitHub, authenticates using a hidden prompt or a Colab Secret, lists files, downloads a selected file for inspection, and uploads a new output file.
+
+The notebook includes safe metadata/text/PDF/Office/image inspection, ZIP/APK directory listing, optional static APK metadata through Androguard, optional 7z listing, and optional audio/video metadata through `ffprobe`. RAR extraction depends on a compatible external backend. Archives are not extracted automatically, and APKs are never executed.
+
 ## Cloudflare bindings
 
 Non-secret variables:
@@ -115,6 +121,12 @@ KV:
 - `TOKEN_STORE`
 
 **Do not change `TOKEN_ENCRYPTION_KEY` while the encrypted OAuth refresh token remains in KV.** Changing it makes the stored token unreadable and requires fresh Google authorization.
+
+## Google OAuth scope notes
+
+Google requires OAuth scopes to be declared both in the Cloud Console's Data Access configuration and in the application request. Add `drive.file` to the same OAuth project before approving the new consent. The `drive.file` scope is non-sensitive and limits file access to files created by or explicitly opened/shared with the app; the existing `drive.readonly` scope remains restricted because it can read and download all Drive files. The broad read scope is retained only so the bridge can enumerate and download the user's existing Drive files.
+
+Google recommends resumable upload for large files and interrupted/mobile connections. Non-final chunks must be multiples of 256 KiB. Google Workspace export responses have a 10 MB provider limit, regardless of the Worker download cap.
 
 ## Reliability and security
 
