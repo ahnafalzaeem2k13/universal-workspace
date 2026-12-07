@@ -103,6 +103,110 @@ function validFileId(value) {
   return /^[A-Za-z0-9_-]+$/.test(value);
 }
 
+async function previewSignature(fileId, expiresAt, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"],
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC",
+    key,
+    new TextEncoder().encode(fileId + "\\n" + String(expiresAt)),
+  );
+  return b64url(signature);
+}
+
+async function verifyPreviewSignature(fileId, expiresAt, signature, secret) {
+  try {
+    const key = await crypto.subtle.importKey(
+      "raw",
+      new TextEncoder().encode(secret),
+      { name: "HMAC", hash: "SHA-256" },
+      false,
+      ["verify"],
+    );
+    return await crypto.subtle.verify(
+      "HMAC",
+      key,
+      fromB64url(signature),
+      new TextEncoder().encode(fileId + "\\n" + String(expiresAt)),
+    );
+  } catch {
+    return false;
+  }
+}
+
+async function serveSignedImagePreview(env, fileId, url) {
+  const expiresAt = Number(url.searchParams.get("expires"));
+  const signature = url.searchParams.get("signature") || "";
+  const now = Math.floor(Date.now() / 1000);
+
+  if (
+    !Number.isSafeInteger(expiresAt) ||
+    expiresAt < now ||
+    expiresAt > now + 300 ||
+    !signature ||
+    !(await verifyPreviewSignature(fileId, expiresAt, signature, env.API_BEARER_TOKEN))
+  ) {
+    return json({ error: "Preview link is invalid or expired" }, 403);
+  }
+
+  const accessToken = await token(env);
+  const metadataResponse = await driveFetch(
+    "files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,size",
+    accessToken,
+  );
+  if (!metadataResponse.ok) return driveError(metadataResponse, "Image metadata lookup failed");
+
+  const metadata = await metadataResponse.json();
+  const mimeType = safeMime(metadata.mimeType);
+  const size = Number(metadata.size || 0);
+  const maxPreviewBytes = 20 * 1024 * 1024;
+
+  if (!mimeType.startsWith("image/")) return json({ error: "Only image files can be previewed" }, 415);
+  if (size > maxPreviewBytes) return json({ error: "Image exceeds the 20 MiB preview limit" }, 413);
+
+  const mediaResponse = await driveFetch(
+    "files/" + encodeURIComponent(fileId) + "?alt=media",
+    accessToken,
+  );
+  if (!mediaResponse.ok) return driveError(mediaResponse, "Image preview download failed");
+
+  const headers = new Headers({
+    "content-type": mimeType,
+    "content-disposition": 'inline; filename="preview"',
+    "cache-control": "private, no-store, max-age=0",
+    "x-content-type-options": "nosniff",
+    "cross-origin-resource-policy": "cross-origin",
+    "content-security-policy": "default-src 'none'; sandbox",
+  });
+
+  if (mediaResponse.headers.get("content-length")) {
+    headers.set("content-length", mediaResponse.headers.get("content-length"));
+  }
+
+  let total = 0;
+  const body = mediaResponse.body
+    ? mediaResponse.body.pipeThrough(
+        new TransformStream({
+          transform(chunk, controller) {
+            total += chunk.byteLength;
+            if (total > maxPreviewBytes) {
+              controller.error(new Error("Image preview exceeded 20 MiB"));
+              return;
+            }
+            controller.enqueue(chunk);
+          },
+        }),
+      )
+    : null;
+
+  return new Response(body, { status: 200, headers });
+}
+
 function safeName(value) {
   if (typeof value !== "string") return "";
   return value
@@ -366,6 +470,15 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    const publicPreviewMatch = /^\\/preview\\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+    if (publicPreviewMatch && request.method === "GET") {
+      try {
+        return await serveSignedImagePreview(env, publicPreviewMatch[1], url);
+      } catch (error) {
+        return json({ error: "Image preview failed", details: String(error).slice(0, 200) }, 502);
+      }
+    }
+
     if (url.pathname === "/health" && request.method === "GET") {
       let uploadAuthorized = false;
       try {
@@ -477,6 +590,7 @@ export default {
     }
 
     const uploadMatch = /^\/api\/uploads\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+    const previewLinkMatch = /^\\/api\\/files\\/([A-Za-z0-9_-]+)\\/preview-link$/.exec(url.pathname);
     const downloadMatch = /^\/api\/files\/([A-Za-z0-9_-]+)\/download$/.exec(url.pathname);
     const exportMatch = /^\/api\/files\/([A-Za-z0-9_-]+)\/export$/.exec(url.pathname);
 
@@ -587,6 +701,40 @@ export default {
         );
         if (!response.ok) return driveError(response, "Could not upload new Drive file");
         return json({ file: await response.json() }, 201);
+      }
+
+      if (previewLinkMatch && request.method === "GET") {
+        const accessToken = await token(env);
+        const metadataResponse = await driveFetch(
+          "files/" + encodeURIComponent(previewLinkMatch[1]) + "?fields=id,name,mimeType,size,modifiedTime",
+          accessToken,
+        );
+        if (!metadataResponse.ok) return driveError(metadataResponse, "Image metadata lookup failed");
+
+        const metadata = await metadataResponse.json();
+        if (!String(metadata.mimeType || "").startsWith("image/")) {
+          return json({ error: "Only image files can receive preview links" }, 415);
+        }
+
+        const size = Number(metadata.size || 0);
+        if (size > 20 * 1024 * 1024) {
+          return json({ error: "Image exceeds the 20 MiB preview limit" }, 413);
+        }
+
+        const expiresAt = Math.floor(Date.now() / 1000) + 180;
+        const signature = await previewSignature(
+          previewLinkMatch[1],
+          expiresAt,
+          env.API_BEARER_TOKEN,
+        );
+        return json({
+          previewUrl: url.origin + "/preview/" + previewLinkMatch[1] +
+            "?expires=" + expiresAt + "&signature=" + encodeURIComponent(signature),
+          expiresAt: new Date(expiresAt * 1000).toISOString(),
+          name: metadata.name,
+          mimeType: metadata.mimeType,
+          size,
+        });
       }
 
       if (downloadMatch && request.method === "GET") {
