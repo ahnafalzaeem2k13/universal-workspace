@@ -81,3 +81,19 @@ Live Worker health reported `uploadPermission: authorized`. A small test upload 
 - Do not rotate `TOKEN_ENCRYPTION_KEY` without planning a new OAuth authorization.
 - The Google resumable upload URL is treated as a secret capability and stays in KV.
 - Avoid parallel chunks for the same upload. The client sends sequential chunks and reconciles the committed offset after interruption.
+
+
+## Assistant direct image workflow — no Colab bearer secret (2026-12-07)
+
+- Confirmed the remote Colab MCP runtime cannot read Colab Secrets: userdata.get() returns a TimeoutException stating that secrets can only be fetched when running from the Colab UI. The standard notebook setup remains valid for interactive Colab UI use, but is not the right secret path for remote assistant execution.
+- Added two narrowly scoped Worker routes, authenticated by short-lived per-task tickets written to TOKEN_STORE through the connected Cloudflare API:
+  - GET /assistant/latest-image/{ticket} — finds the latest Drive image by modifiedTime desc, max 20 MiB, streams the original bytes.
+  - POST /assistant/upload-image/{ticket} — accepts JPEG only, max 5 MiB, and creates a new Drive file; no overwrite or destructive operations.
+- Existing Google refresh token remains encrypted in Worker KV. These assistant routes do not require DRIVE_BRIDGE_TOKEN in Colab. Colab MCP is used only to transfer image bytes and run local processing.
+- Worker source commits: read ticket route 5f67e6bf4b3964eb105e5048a0d1516fef655e68; create-only upload route d0335c4a4ce6615c0d04dcacfe06dab4ec6e756a.
+- Final Worker content deployment: 942e8fd5fd234b90a3178077f9c1ae7b. Content-only deployment succeeded and health returned HTTP 200 with uploadPermission authorized.
+- Retrieval verification: latest original IMG_20261207_170022_HDR.jpg, JPEG, 1,552,497 bytes, 4000×2250.
+- Created separate output IMG_20261207_170022_HDR_christmas_edited.jpg, Drive file ID 1cl-aXKG0iF0xn4Xbam_5DwPlQGeOdyQc, 962,396 bytes, 4000×2250. Drive returned HTTP 201 with a new file ID and webViewLink.
+- Re-downloaded the newest Drive image through a fresh read ticket: HTTP 200, 962,396 bytes, SHA-256 ef74478279f359e21ecbf15a1cca89731c98b4af4566d516093c954faf56822c, matching the locally generated output exactly.
+- The original Drive image was not modified. The TV display region was composited with a stylized illustrated Christmas scene; all pixels outside the TV screen mask were preserved from the original.
+- Ticket caveat: Cloudflare KV deletion is eventually consistent, so consume-once is best-effort within the 120-second TTL. Tickets are random, per-task, action-scoped, and should never be shared.
