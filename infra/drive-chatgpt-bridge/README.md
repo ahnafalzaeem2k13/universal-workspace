@@ -148,3 +148,16 @@ The Worker and KV persist independently of Colab. Free Colab runtime availabilit
 - Scope is deliberately narrow: image MIME types only, 20 MiB maximum, 180-second links (at most 300 seconds accepted), no-store response headers, no write access, and no changes to Drive originals.
 - Verified on 2026-12-07: the preview stream returned the original JPEG bytes (1,552,497 bytes) with matching SHA-256; a tampered signature and an expired link both returned HTTP 403.
 - The Colab MCP action itself remains text-only. The assistant workflow can request a small resized JPEG preview through Colab and hand that image data to its visual input path. This is a temporary in-memory handoff; the original file stays in Drive unchanged.
+
+
+## Assistant image workflow without Colab bearer secrets
+
+For assistant-mediated image tasks, the Worker has a separate capability-ticket path. It uses the Google refresh token already encrypted in Cloudflare KV; the Colab runtime only transfers image bytes and performs processing. The remote Colab MCP session does not need DRIVE_BRIDGE_TOKEN, and ChatGPT attachment upload is not involved.
+
+- The connected Cloudflare API creates a high-entropy task ticket directly in the existing TOKEN_STORE KV namespace with a 120-second TTL.
+- GET /assistant/latest-image/{ticket} is restricted to listing Drive files by modifiedTime desc, finding the newest image, and streaming it. It rejects non-images and images over 20 MiB.
+- POST /assistant/upload-image/{ticket} accepts only JPEG bytes, up to 5 MiB, and creates a new Drive file with the exact name bound to the ticket. It uses the existing drive.file OAuth permission and has no overwrite, move, or delete behavior.
+- Ticket routes do not accept or reveal the API bearer token. Tickets are short-lived and scoped to one action. KV deletion is eventually consistent, so consume-once behavior is best-effort during the brief TTL; the routes remain read-only for retrieval and create-only for upload.
+- These routes are for assistant image workflows. The interactive starter notebook's normal DriveBridgeClient still uses its Colab Secret/hidden-prompt setup for general browsing, arbitrary file downloads and the other notebook features.
+
+A verified run on 2026-12-07 retrieved the latest Drive image, edited only the TV display in a separate 4000×2250 JPEG, uploaded that as a new Drive file, and re-downloaded it. The local and Drive-copy SHA-256 digests matched.
