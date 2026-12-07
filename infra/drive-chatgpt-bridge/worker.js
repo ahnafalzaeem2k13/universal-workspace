@@ -188,7 +188,7 @@ async function createUploadSession(request, env) {
 
   if (!name) return json({ error: "A valid file name is required" }, 400);
   if (!Number.isSafeInteger(size) || size < 1 || size > MAX_UPLOAD_BYTES) {
-    return json({ error: "File size must be between 1 byte and 5 TiB" }, 413);
+    return json({ error: "File size must be between 1 byte and 5 TB" }, 413);
   }
   if (parentId && !validFileId(parentId)) return json({ error: "Invalid parent folder ID" }, 400);
 
