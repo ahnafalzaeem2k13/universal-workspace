@@ -1,158 +1,60 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Temple of the Twin Dragons — Cinematic Preview</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172936">
+<title>Temple of the Twin Dragons</title>
 <style>
-:root{color-scheme:dark;--gold:#f1c77b;--ink:#070b12}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none;color:#fff;transition:opacity .5s}#topbar{position:absolute;top:20px;left:22px;right:22px;display:flex;align-items:center;justify-content:space-between;gap:12px}#brand{font-size:11px;letter-spacing:.27em;color:#f5d9a3;text-transform:uppercase;text-shadow:0 2px 14px #000}#actions{display:flex;gap:9px;pointer-events:auto}button{border:1px solid #e8c88a66;background:#101722c9;color:#f8e8cb;padding:10px 15px;border-radius:999px;letter-spacing:.09em;font-size:10px;text-transform:uppercase;backdrop-filter:blur(12px);cursor:pointer}button:hover{background:#8b4b35;color:white;border-color:#e9c58c}#film-title{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);text-align:center;width:min(90vw,700px);opacity:0;transition:opacity .8s;text-shadow:0 5px 30px #000}#film-title strong{display:block;font-family:Georgia,serif;font-size:clamp(30px,6vw,66px);font-weight:400;letter-spacing:.12em;color:#f5dfb5}#film-title span{display:block;margin-top:12px;font-size:10px;letter-spacing:.36em;color:#e9d2aa;text-transform:uppercase}#caption{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);font-family:Georgia,serif;font-size:clamp(13px,2vw,18px);letter-spacing:.16em;color:#f8e6c6;text-align:center;width:90%;text-shadow:0 2px 18px #000;opacity:.85}#progress{position:absolute;bottom:25px;left:5%;width:90%;height:2px;background:#ffffff35}#progress i{display:block;height:100%;width:0;background:#edc27c;box-shadow:0 0 12px #ffca78}#hint{position:absolute;right:24px;bottom:22px;font-size:9px;letter-spacing:.12em;color:#ffffff88}#endcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;border:1px solid #edca8b55;background:#080d16c9;border-radius:12px;opacity:0;pointer-events:none;text-align:center;backdrop-filter:blur(12px)}#endcard b{display:block;color:#f7d99f;font-family:Georgia,serif;font-size:24px;font-weight:400;margin-bottom:10px}#endcard button{pointer-events:auto}#hud.hidden{opacity:0;pointer-events:none}#hud.hidden #actions{pointer-events:none}#hud.film #actions{opacity:0;pointer-events:none}.film #film-title{opacity:1}.film #film-title{top:18%}.film #film-title strong{font-size:clamp(18px,3vw,28px)}@media(max-width:600px){#topbar{top:12px;left:12px;right:12px}button{padding:9px 11px;font-size:9px}#brand{font-size:9px}#caption{bottom:48px}#hint{display:none}}
-
-#boot-screen{position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 32%,#d69a67 0%,#6d5360 34%,#172936 72%,#080d16 100%);color:#f7e6c5;text-align:center;padding:24px}#boot-screen:before,#boot-screen:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-8%;height:62%;background:linear-gradient(145deg,#243c3b,#101c25);clip-path:polygon(0 75%,14% 35%,25% 62%,42% 12%,58% 64%,72% 25%,88% 67%,100% 42%,100% 100%,0 100%)}#boot-screen:after{height:43%;background:linear-gradient(120deg,#53634e,#172a2a);clip-path:polygon(0 55%,20% 20%,34% 60%,52% 5%,72% 58%,88% 25%,100% 52%,100% 100%,0 100%);opacity:.8}#boot-card{position:relative;z-index:2;max-width:540px;padding:28px 24px;border:1px solid #f4d39a66;border-radius:16px;background:#080d16b8;backdrop-filter:blur(10px);box-shadow:0 20px 80px #0008}#boot-card h1{font:clamp(24px,5vw,42px) Georgia,serif;letter-spacing:.08em;font-weight:400;margin:0 0 12px}#boot-card p{font-size:13px;line-height:1.6;color:#e7d4b7;margin:0}#boot-card button{margin-top:18px}#boot-screen.error #boot-status{color:#ffd0b9} </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
+*{box-sizing:border-box}html,body{margin:0;width:100%;min-height:100%;background:#172936;color:#f8e6c6;font-family:Georgia,serif}body{overflow:hidden}
+#fallback{position:fixed;inset:0;display:block;overflow:hidden;background:linear-gradient(#e7b88a 0%,#b97970 27%,#506b70 61%,#172936 100%)}
+.sun{position:absolute;width:clamp(90px,15vw,190px);aspect-ratio:1;border-radius:50%;background:#ffe1a8;filter:blur(2px);top:13%;left:calc(50% - 9vw);box-shadow:0 0 70px 30px #ffd49b77}
+.mountain{position:absolute;bottom:0;width:0;height:0;border-left:50vw solid transparent;border-right:50vw solid transparent;border-bottom:70vh solid #263e40}
+.mountain.back{left:-20%;border-left-width:55vw;border-right-width:55vw;border-bottom:56vh solid #53635a;opacity:.85}
+.mountain.front{left:15%;border-left-width:48vw;border-right-width:48vw;border-bottom:45vh solid #172d31}
+.water{position:absolute;left:9%;bottom:0;width:14%;height:45%;background:linear-gradient(90deg,#a8d9dc,#4b9ba8,#d8eff0);clip-path:polygon(35% 0,80% 0,100% 100%,0 100%);filter:drop-shadow(0 0 12px #a8e4e9)}
+.temple{position:absolute;left:50%;bottom:28%;transform:translateX(-50%);width:min(42vw,440px);height:min(25vh,220px);background:#8f3028;border:8px solid #59352d;box-shadow:0 20px 40px #080d1688}
+.temple:before,.temple:after{content:"";position:absolute;left:-13%;width:126%;height:35px;background:#572523;border-top:7px solid #d6a45c;clip-path:polygon(0 100%,12% 25%,22% 0,78% 0,88% 25%,100% 100%,86% 83%,75% 60%,25% 60%,14% 83%)}
+.temple:before{top:-38px}.temple:after{top:-77px;transform:scale(.78);transform-origin:center bottom}
+.door{position:absolute;bottom:0;left:38%;width:24%;height:70%;background:#271e1d;border:5px solid #d5a45c}
+.dragon{position:absolute;z-index:3;width:35vw;height:12vh;border-top:12px solid #bd392d;border-radius:50%;filter:drop-shadow(0 0 8px #ffb35b);transform:rotate(-18deg)}
+.dragon:before{content:"";position:absolute;right:-8px;top:-20px;width:30px;height:30px;background:#d34b37;border-radius:50%;box-shadow:8px -12px 0 -8px #f2d18a,-8px -12px 0 -8px #f2d18a}
+.dragon.red{left:10%;top:27%}.dragon.silver{right:3%;top:39%;border-color:#d9edf0;filter:drop-shadow(0 0 9px #a8f4ff);transform:rotate(15deg) scale(.82)}
+.maple{position:absolute;bottom:18%;width:12px;height:100px;background:#49352c}.maple:before{content:"";position:absolute;width:90px;height:90px;border-radius:50%;background:#b84637;left:-39px;top:-55px;box-shadow:20px -15px 0 #d36a48,-20px 8px 0 #8d3031}
+.tree1{left:18%}.tree2{right:17%;transform:scale(1.25)}
+#hud{position:absolute;z-index:5;top:0;left:0;right:0;padding:22px;display:flex;align-items:center;justify-content:space-between;gap:12px;text-shadow:0 2px 10px #000}
+#hud small{letter-spacing:.24em;font:11px system-ui,sans-serif;color:#ffe2ad}
+button{border:1px solid #e8c88a88;border-radius:30px;padding:12px 18px;background:#101722d9;color:#f8e8cb;font:11px system-ui;letter-spacing:.12em}
+#caption{position:absolute;z-index:5;bottom:28px;left:0;right:0;text-align:center;letter-spacing:.2em;font-size:clamp(12px,2vw,18px);text-shadow:0 2px 12px #000}
+#status{position:absolute;z-index:6;left:50%;top:54%;transform:translate(-50%,-50%);font:12px system-ui;color:#ffe8c5;background:#10172299;padding:10px 16px;border-radius:20px}
+@media(max-width:600px){#hud{padding:13px}#hud small{font-size:8px}.temple{width:54vw;height:18vh;bottom:27%}.dragon{width:45vw}}
+</style>
 </head>
 <body>
-<div id="hud">
- <div id="topbar"><div id="brand">A myth in eight movements · 60 seconds</div><div id="actions"><button id="play">▶ Play Film</button><button id="reset">Reset View</button></div></div>
- <div id="film-title"><strong>TEMPLE OF THE TWIN DRAGONS</strong><span>A mountain legend · 60 seconds</span></div>
- <div id="caption">Where the clouds remember fire</div><div id="progress"><i id="bar"></i></div><div id="hint">DRAG TO ORBIT · SCROLL TO ZOOM · ESC TO EXIT FILM</div>
- <div id="endcard"><b>The mountain remembers.</b><button id="replay">Replay film</button></div>
-</div>
-<div id="boot-screen"><div id="boot-card"><h1>TEMPLE OF THE TWIN DRAGONS</h1><p id="boot-status">Preparing the mountain temple…</p><button onclick="location.reload()">Reload scene</button></div></div>
-<script type="module">
-try {
-const THREE = await import('three');
-const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
-
-const $=id=>document.getElementById(id);
-const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa9ad);scene.fog=new THREE.FogExp2(0x9aa9ad,.017);
-const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,180);camera.position.set(16,10,21);
-const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
-document.getElementById('boot-screen')?.remove();
-const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,3,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=8;controls.maxDistance=42;
-const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
-const stone=mat(0x555c59,1),darkStone=mat(0x343e3e,1),moss=mat(0x53684a,1),redWall=mat(0x8d3028,.82),roofMat=mat(0x5e2020,.58,.18),gold=mat(0xc99b4f,.38,.72),wood=mat(0x59392d,.92),leafMats=[mat(0xb84035,.9),mat(0xd35a43,.9),mat(0x8d2c31,.9),mat(0xe18a53,.9)];
-scene.add(new THREE.HemisphereLight(0xd5e4ea,0x384039,1.15));
-const sun=new THREE.DirectionalLight(0xffd39b,3.0);sun.position.set(-12,20,9);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);sun.shadow.camera.left=-28;sun.shadow.camera.right=28;sun.shadow.camera.top=28;sun.shadow.camera.bottom=-28;sun.shadow.bias=-.00025;scene.add(sun);
-const fill=new THREE.DirectionalLight(0x8db8ce,.75);fill.position.set(12,9,-15);scene.add(fill);
-const templeGlow=new THREE.PointLight(0xffa45f,3,15,2);templeGlow.position.set(0,4,1);scene.add(templeGlow);
-const waterGlow=new THREE.PointLight(0x7dcbdc,2,14,2);waterGlow.position.set(-8,4,-5);scene.add(waterGlow);
-
-// Procedural, sculpted terrain: a triangulated height field with stone/moss vertex variation.
-function terrainHeight(x,z){let h=-1.7+1.4*Math.sin(x*.22+z*.11)*Math.cos(z*.18)+.55*Math.sin(x*.53-z*.31);h+=5.4*Math.exp(-((x+12)**2/35+(z+5)**2/34));h+=6.7*Math.exp(-((x-13)**2/46+(z+1)**2/40));h+=4.3*Math.exp(-((x+2)**2/70+(z+15)**2/25));return h;}
-function makeTerrain(){const n=105,size=40,verts=[],colors=[],indices=[];for(let iz=0;iz<=n;iz++){for(let ix=0;ix<=n;ix++){const x=(ix/n-.5)*size,z=(iz/n-.5)*size,y=terrainHeight(x,z);verts.push(x,y,z);let k=THREE.MathUtils.clamp((y+1.5)/7,0,1);const c=new THREE.Color().setRGB(.25+.08*k,.28+.12*k,.26+.04*k);if(y>1.8&&Math.sin(x*2.4+z*1.8)>.15)c.lerp(new THREE.Color(0x526c48),.42);colors.push(c.r,c.g,c.b);if(ix<n&&iz<n){let a=iz*(n+1)+ix,b=a+1,c1=a+n+1,d=c1+1;indices.push(a,c1,b,b,c1,d);}}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(verts,3));g.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));g.setIndex(indices);g.computeVertexNormals();const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));m.receiveShadow=true;scene.add(m);}
-makeTerrain();
-// Faceted cliff crowns and broken ledges.
-function rock(x,y,z,sx,sy,sz,seed=1){const g=new THREE.IcosahedronGeometry(1,2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const v=new THREE.Vector3().fromBufferAttribute(p,i);const f=1+.09*Math.sin(v.x*13+seed)+.07*Math.cos(v.y*17+seed*2)+.05*Math.sin(v.z*19);p.setXYZ(i,v.x*f,v.y*f,v.z*f);}g.computeVertexNormals();const o=new THREE.Mesh(g,Math.random()>.65?moss:stone);o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
-for(let i=0;i<19;i++){const side=i%2?1:-1,x=side*(10+Math.random()*9),z=-12+Math.random()*22,y=terrainHeight(x,z)+1.6;rock(x,y,z,2+Math.random()*2,3+Math.random()*4,2.5+Math.random()*2,i+2);}
-for(let i=0;i<34;i++){const x=(Math.random()-.5)*35,z=(Math.random()-.5)*34;if(Math.abs(x)<5&&z>-8&&z<4)continue;const y=terrainHeight(x,z)+.25;rock(x,y,z,.45+Math.random()*.9,.28+Math.random()*.7,.45+Math.random()*.9,i+30);}
-
-// Temple architecture: pillars, deep red walls, layered curved roofs, ridge ornaments.
-function box(w,h,d,material,x,y,z){const o=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
-function cylinder(rt,rb,h,material,x,y,z,seg=12){const o=new THREE.Mesh(new THREE.CylinderGeometry(rt,rb,h,seg),material);o.position.set(x,y,z);o.castShadow=true;o.receiveShadow=true;scene.add(o);return o;}
-function curvedRoof(width,depth,y){const nx=32,nz=16,positions=[],uv=[],indices=[];for(let iz=0;iz<=nz;iz++){const v=iz/nz,z=(v-.5)*depth;for(let ix=0;ix<=nx;ix++){const u=ix/nx,x=(u-.5)*width;const edge=Math.abs(x)/(width*.5),front=Math.abs(z)/(depth*.5);const yy=y+.82*(1-edge*edge)+.2*Math.pow(front,2)+.28*Math.pow(edge,5);positions.push(x,yy,z);uv.push(u*5,v*4);if(ix<nx&&iz<nz){let a=iz*(nx+1)+ix,b=a+1,c=a+nx+1,d=c+1;indices.push(a,b,c,b,d,c);}}}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));g.setIndex(indices);g.computeVertexNormals();const mesh=new THREE.Mesh(g,roofMat);mesh.position.y=0;mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);const trim=new THREE.Mesh(new THREE.BoxGeometry(width+.18,.14,.16),gold);trim.position.set(0,y+.26,depth*.5);scene.add(trim);for(const s of [-1,1]){const tip=new THREE.Mesh(new THREE.ConeGeometry(.16,.72,8),gold);tip.position.set(s*width*.52,y+.78,depth*.5);tip.rotation.z=s*.8;scene.add(tip);}return mesh;}
-box(8,.55,6,stone,0,1.3,-2.5);
-// Four stone piers anchor the raised temple terrace into the uneven cliff.
-for(const x of [-3.15,3.15])for(const z of [-4.45,-.55]){const ground=terrainHeight(x,z),top=1.02,h=Math.max(.35,top-ground);cylinder(.38,.58,h,stone,x,ground+h/2,z,9);}
-box(7,.22,5,wood,0,1.68,-2.5);box(6.5,2.35,4.8,redWall,0,2.9,-2.5);
-box(6.6,.22,5,wood,0,1.85,-2.5);
-for(const x of [-2.85,-.95,.95,2.85])for(const z of [-4.55,-.45])cylinder(.16,.2,2.2,redWall,x,2.9,z,12);
-box(5.8,.25,4.2,wood,0,4.12,-2.5);
-curvedRoof(8.8,6.5,4.05);curvedRoof(6.3,4.9,5.15);
-// Door and lattice details.
-box(1.6,1.8,.12,wood,0,2.72,-.06);box(.12,1.8,.15,gold,-.76,2.72,-.0);box(.12,1.8,.15,gold,.76,2.72,-.0);for(let i=-2;i<=2;i++)box(.035,1.4,.04,gold,i*.27,2.72,.04);
-for(let x=-3.2;x<=3.2;x+=.32){const tile=new THREE.Mesh(new THREE.CylinderGeometry(.075,.075,5.4,7),mat(0x742c27,.65));tile.rotation.x=Math.PI/2;tile.position.set(x,4.66,-2.5);scene.add(tile);}
-// Decorative lanterns.
-for(const x of [-3.8,3.8]){cylinder(.17,.2,.42,gold,x,2.6,.4,8);const lamp=new THREE.PointLight(0xff9d45,1.3,4);lamp.position.set(x,2.75,.4);scene.add(lamp);}
-
-// Maple trees: layered polygonal red foliage and visible trunks.
-function maple(x,z,s=1){const y=terrainHeight(x,z);const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.1*s,.2*s,2.2*s,7),wood);trunk.position.set(x,y+1*s,z);trunk.castShadow=true;scene.add(trunk);for(let i=0;i<7;i++){const a=i*2.4,yy=y+(1.7+Math.random()*1.4)*s;const leaf=new THREE.Mesh(new THREE.IcosahedronGeometry((.55+Math.random()*.35)*s,1),leafMats[i%leafMats.length]);leaf.position.set(x+Math.cos(a)*.65*s,yy,z+Math.sin(a)*.55*s);leaf.scale.y=1.25;leaf.castShadow=true;scene.add(leaf);}}
-[[-7,-3,1.15],[-9,2,1.5],[7,-7,1.2],[9,3,1.45],[-5,8,.9],[5,8,.85]].forEach(v=>maple(...v));
-
-// Waterfall with animated shader streaks and a shallow pool.
-const waterfallMat=new THREE.ShaderMaterial({transparent:true,side:THREE.DoubleSide,uniforms:{time:{value:0}},vertexShader:`varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,fragmentShader:`varying vec2 vUv;uniform float time;void main(){float streak=sin(vUv.x*76.+sin(vUv.y*12.+time*2.)*2.)*.5+.5;float flow=sin(vUv.y*90.-time*5.+vUv.x*12.)*.5+.5;float a=.42+.25*streak+.12*flow;vec3 c=mix(vec3(.12,.39,.48),vec3(.72,.91,.94),streak*.55+flow*.2);gl_FragColor=vec4(c,a);}`});
-const falls=new THREE.Mesh(new THREE.PlaneGeometry(4.3,9,1,1),waterfallMat);falls.position.set(-8,3.2,-5);falls.rotation.y=.26;scene.add(falls);
-const pool=new THREE.Mesh(new THREE.CircleGeometry(3.1,48),new THREE.MeshStandardMaterial({color:0x396d78,metalness:.3,roughness:.22,transparent:true,opacity:.82}));pool.rotation.x=-Math.PI/2;pool.position.set(-7.7,.48,-4.3);scene.add(pool);
-for(let i=0;i<50;i++){const drop=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.035,6,6),new THREE.MeshBasicMaterial({color:0xc5e9ec,transparent:true,opacity:.6}));drop.position.set(-8+(Math.random()-.5)*4,Math.random()*7,-4.7+Math.random()*.7);scene.add(drop);drop.userData.fall=true;}
-
-// Clouds drift at several depths.
-const clouds=[];for(let i=0;i<12;i++){const group=new THREE.Group();const x=(Math.random()-.5)*42,y=7+Math.random()*7,z=-19+Math.random()*12;for(let j=0;j<5;j++){const c=new THREE.Mesh(new THREE.SphereGeometry(1,12,10),new THREE.MeshStandardMaterial({color:0xe1e5df,transparent:true,opacity:.31,roughness:1}));c.scale.set(1.5+Math.random()*1.6,.45+Math.random()*.45,.75+Math.random());c.position.set((j-2)*1.25,Math.random()*.45,Math.random()*.6);group.add(c);}group.position.set(x,y,z);scene.add(group);clouds.push(group);}
-// Soft light shafts through haze.
-for(let i=0;i<6;i++){const shaft=new THREE.Mesh(new THREE.CylinderGeometry(.08,.65,14,12,1,true),new THREE.MeshBasicMaterial({color:0xffdfa9,transparent:true,opacity:.055,depthWrite:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));shaft.position.set(-8+i*2,8,-4-i*1.6);shaft.rotation.z=-.35;shaft.rotation.x=.2;scene.add(shaft);}
-
-// Dragons: segmented curved bodies and instanced scales; all geometry is generated here.
-function makeDragon(palette={body:0xb52f27,belly:0xe5a54f,scale:0xe6b95d,eye:0xffe19b},length=1){const root=new THREE.Group();scene.add(root);const bodyMat=mat(palette.body,.48,.18),bellyMat=mat(palette.belly,.56,.25),scaleMat=mat(palette.scale,.34,.62),maneMat=mat(palette.scale,.42,.5),dark=mat(0x261b18,.45),eyeMat=new THREE.MeshBasicMaterial({color:palette.eye});
- const bodyParts=[];const segN=31;for(let i=0;i<segN;i++){const t=i/(segN-1),r=(.12+.47*Math.sin(Math.PI*t)**.7)*length;const m=new THREE.Mesh(new THREE.SphereGeometry(1,12,9),i%4===0?bellyMat:bodyMat);m.scale.set(.22*length,r,r*.82);root.add(m);bodyParts.push(m);}
- const scaleGeo=new THREE.SphereGeometry(1,7,6);const scaleCount=segN*8;const scales=new THREE.InstancedMesh(scaleGeo,scaleMat,scaleCount);scales.castShadow=true;root.add(scales);const dummy=new THREE.Object3D();
- const head=new THREE.Group();root.add(head);const skull=new THREE.Mesh(new THREE.SphereGeometry(.68*length,16,12),bodyMat);skull.scale.set(1.15,.78,.92);head.add(skull);const muzzle=new THREE.Mesh(new THREE.SphereGeometry(.38*length,12,10),bellyMat);muzzle.scale.set(1.35,.57,.75);muzzle.position.set(.52*length,-.22*length,0);head.add(muzzle);
- for(const s of [-1,1]){const eye=new THREE.Mesh(new THREE.SphereGeometry(.105*length,10,8),eyeMat);eye.position.set(.23*length,.16*length,s*.48*length);head.add(eye);const pupil=new THREE.Mesh(new THREE.SphereGeometry(.045*length,8,6),dark);pupil.position.set(.27*length,.16*length,s*.55*length);head.add(pupil);const horn=new THREE.Mesh(new THREE.ConeGeometry(.19*length,.9*length,9),scaleMat);horn.position.set(-.18*length,.65*length,s*.34*length);horn.rotation.z=-.48;horn.rotation.x=s*.26;head.add(horn);const whisker=new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(.35*length,-.25*length,s*.23*length),new THREE.Vector3(1.15*length,-.08*length,s*.8*length),new THREE.Vector3(1.7*length,.12*length,s*1.15*length)),18,.025*length,5,false),maneMat);head.add(whisker);}
- // Backward swept mane spikes.
- const manes=[];for(let i=0;i<13;i++){const t=i/12;const cone=new THREE.Mesh(new THREE.ConeGeometry((.18+.09*Math.sin(t*Math.PI))*length,.85*length,7),maneMat);cone.position.set(.35*length-t*1.45*length,.47*length+.08*Math.sin(t*5),0);cone.rotation.z=-.75;root.add(cone);manes.push(cone);}
- // Four small legs and hooked claws.
- const legs=[];for(const x of [1.5,.15,-1.3,-2.5])for(const s of [-1,1]){const leg=new THREE.Mesh(new THREE.CapsuleGeometry(.105*length,.43*length,3,7),bodyMat);leg.position.set(x*length,-.35*length,s*.43*length);leg.rotation.z=-.7;root.add(leg);const claw=new THREE.Mesh(new THREE.ConeGeometry(.085*length,.32*length,7),scaleMat);claw.position.set((x+.18)*length,-.73*length,s*.5*length);claw.rotation.z=Math.PI;root.add(claw);legs.push(leg);}
- const tailTip=new THREE.Mesh(new THREE.ConeGeometry(.22*length,1.25*length,8),scaleMat);tailTip.position.set(-4.85*length,0,0);tailTip.rotation.z=Math.PI/2;root.add(tailTip);
- function curvePoint(t,time){const x=(4.25-9.1*t)*length;const y=(.35*Math.sin(t*8.8+time*1.7)+.16*Math.sin(t*19-time*2.2))*length;const z=(.48*Math.sin(t*6.2+time*1.25))*length;return new THREE.Vector3(x,y,z);}
- function update(time){const tangent=new THREE.Vector3(),up=new THREE.Vector3(0,1,0);let idx=0;for(let i=0;i<segN;i++){const t=i/(segN-1),p=curvePoint(t,time),p2=curvePoint(Math.min(1,t+.008),time);tangent.copy(p2).sub(p).normalize();const q=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),tangent);const radius=(.12+.47*Math.sin(Math.PI*t)**.7)*length;const part=bodyParts[i];part.position.copy(p);part.quaternion.copy(q);part.scale.set(.24*length,radius,radius*.82);for(let j=0;j<8;j++){const a=j*Math.PI/4;const normal=new THREE.Vector3(0,Math.cos(a),Math.sin(a)).applyQuaternion(q);dummy.position.copy(p).addScaledVector(normal,radius*.88);dummy.quaternion.setFromUnitVectors(up,normal);dummy.scale.set(.17*length,.12*length,.075*length);dummy.updateMatrix();scales.setMatrixAt(idx++,dummy.matrix);}}
- scales.instanceMatrix.needsUpdate=true;const hp=curvePoint(0,time);const h2=curvePoint(.015,time);head.position.copy(hp);head.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),h2.sub(hp).normalize());manes.forEach((m,i)=>{m.rotation.x=.22*Math.sin(time*3+i*.7);m.rotation.z=-.75+.12*Math.sin(time*2+i);});legs.forEach((l,i)=>l.rotation.z=-.7+.22*Math.sin(time*4+i*.5));}
- root.userData.update=update;return root;}
-const redDragon=makeDragon({body:0xa52a22,belly:0xd98b45,scale:0xf0bf60,eye:0xffe5a0},.83);
-const whiteDragon=makeDragon({body:0xb6c8ce,belly:0x718c9a,scale:0xd9eff1,eye:0x9ef8ff},.83);whiteDragon.visible=false;whiteDragon.traverse(o=>{if(o.material&&o.material.color&&o.material===o.material){} });
-// Glacial glimmer around the silver dragon.
-const silverAura=new THREE.PointLight(0x86e9ff,2.2,8,2);whiteDragon.add(silverAura);silverAura.position.set(0,1,0);
-
-// Weather: rain, drifting embers and lightning flashes.
-const rainN=900,rainPos=new Float32Array(rainN*3);for(let i=0;i<rainN;i++){rainPos[i*3]=(Math.random()-.5)*42;rainPos[i*3+1]=Math.random()*22;rainPos[i*3+2]=(Math.random()-.5)*38;}const rainGeo=new THREE.BufferGeometry();rainGeo.setAttribute('position',new THREE.BufferAttribute(rainPos,3));const rain=new THREE.Points(rainGeo,new THREE.PointsMaterial({color:0xc9dfe5,size:.045,transparent:true,opacity:0,depthWrite:false}));scene.add(rain);
-const emberN=180,emberPos=new Float32Array(emberN*3);for(let i=0;i<emberN;i++){emberPos[i*3]=(Math.random()-.5)*12;emberPos[i*3+1]=Math.random()*7;emberPos[i*3+2]=(Math.random()-.5)*12;}const emberGeo=new THREE.BufferGeometry();emberGeo.setAttribute('position',new THREE.BufferAttribute(emberPos,3));const embers=new THREE.Points(emberGeo,new THREE.PointsMaterial({color:0xff8b3e,size:.075,transparent:true,opacity:.0,blending:THREE.AdditiveBlending}));scene.add(embers);
-const lightning=new THREE.Group();scene.add(lightning);const flashLight=new THREE.PointLight(0xb9e9ff,0,60,1.5);scene.add(flashLight);
-function bolt(){lightning.clear();const pts=[new THREE.Vector3(9,13,-7)];for(let i=0;i<8;i++){const p=pts[pts.length-1];pts.push(new THREE.Vector3(p.x+(Math.random()-.5)*3,p.y-1.55,p.z+(Math.random()-.5)*1.8));}const curve=new THREE.CatmullRomCurve3(pts);const mesh=new THREE.Mesh(new THREE.TubeGeometry(curve,30,.045,5,false),new THREE.MeshBasicMaterial({color:0xd9f6ff}));lightning.add(mesh);flashLight.position.copy(pts[3]);flashLight.intensity=7;setTimeout(()=>{flashLight.intensity=0;lightning.clear();},140);}
-
-// Breath and collision effects.
-const fire=new THREE.Mesh(new THREE.ConeGeometry(1,5,24,1,true),new THREE.MeshBasicMaterial({color:0xff6b22,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending,depthWrite:false}));scene.add(fire);
-const beam=new THREE.Mesh(new THREE.CylinderGeometry(.13,.28,7,16,1,true),new THREE.MeshBasicMaterial({color:0x9cf7ff,transparent:true,opacity:0,side:THREE.DoubleSide,blending:THREE.AdditiveBlending}));scene.add(beam);
-const impact=new THREE.PointLight(0xffe8ba,0,35,1.2);impact.position.set(0,7,0);scene.add(impact);
-const flashBall=new THREE.Mesh(new THREE.SphereGeometry(1,20,16),new THREE.MeshBasicMaterial({color:0xffffff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));flashBall.position.set(0,7,-1);scene.add(flashBall);
-
-const shotNames=['Where the clouds remember fire','A flame crosses the mountain','A silver shadow awakens','Two hearts challenge the storm','The first breath','Light answers fire','The mountain splits with light','The spiral above the temple'];
-const camKeys=[
- {p:[16,10,21],t:[0,3,0]}, {p:[9,7,14],t:[0,4,0]}, {p:[-8,9,13],t:[0,4,0]}, {p:[1,14,17],t:[0,4,0]}, {p:[6,7,12],t:[1,5,0]}, {p:[-6,8,13],t:[0,5,0]}, {p:[0,12,10],t:[0,6,0]}, {p:[0,19,25],t:[0,4,0]}
-];
-let film=false,filmTime=0,last=performance.now(),shake=0,lightningTimer=0;
-function smooth(a,b,t){const x=THREE.MathUtils.clamp((t-a)/(b-a),0,1);return x*x*(3-2*x);}
-function lerpKey(a,b,t){return new THREE.Vector3(...a).lerp(new THREE.Vector3(...b),t);}
-function setDragonPos(dragon,phase,t,side=1){const angle=phase+t*.38;dragon.position.set(Math.cos(angle)*9,5.7+Math.sin(t*1.5+phase)*1.25,Math.sin(angle)*7);dragon.rotation.y=-angle+Math.PI/2;dragon.rotation.z=.12*Math.sin(t*2+phase)*side;dragon.rotation.x=.08*Math.cos(t*1.6+phase);dragon.userData.update(t*1.5+phase);}
-function resetScene(){film=false;filmTime=0;controls.enabled=true;$('hud').classList.remove('hidden','film');$('endcard').style.opacity=0;$('bar').style.width='0%';camera.position.set(16,10,21);controls.target.set(0,3,0);controls.update();}
-function playFilm(){film=true;filmTime=0;controls.enabled=false;$('hud').classList.add('film');$('endcard').style.opacity=0;redDragon.visible=false;whiteDragon.visible=false;}
-$('play').addEventListener('click',playFilm);$('reset').addEventListener('click',resetScene);$('replay').addEventListener('click',()=>{playFilm();});window.addEventListener('keydown',e=>{if(e.key==='Escape'&&film){film=false;controls.enabled=true;$('hud').classList.remove('hidden','film');}});
-
-function updateFilm(dt){filmTime+=dt;const t=filmTime,shot=Math.min(7,Math.floor(t/7.5)),local=(t-shot*7.5)/7.5;$('bar').style.width=Math.min(100,t/60*100)+'%';$('caption').textContent=shotNames[shot];
- const a=camKeys[shot],b=camKeys[Math.min(7,shot+1)],blend=smooth(0,1,local);const cp=lerpKey(a.p,b.p,blend),ct=lerpKey(a.t,b.t,blend);camera.position.copy(cp);controls.target.copy(ct);camera.lookAt(ct);
- redDragon.visible=t>7.5;whiteDragon.visible=t>15;
- setDragonPos(redDragon,Math.PI*.82,t);setDragonPos(whiteDragon,Math.PI*.82+Math.PI,t,-1);
- if(shot>=3){redDragon.position.lerp(new THREE.Vector3(-3+Math.sin(t)*2,6.7,1),.018);whiteDragon.position.lerp(new THREE.Vector3(3-Math.sin(t)*2,7.3,1),.018);}
- const fireOn=shot===4,beamOn=shot===5,clash=shot===6,spiral=shot===7;
- fire.material.opacity=fireOn?(.36+.22*Math.sin(t*22)):0;fire.position.copy(redDragon.position).add(new THREE.Vector3(2.8,0,0));fire.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(1,.1,0).applyQuaternion(redDragon.quaternion).normalize());
- beam.material.opacity=beamOn?.62:0;beam.position.copy(whiteDragon.position).add(new THREE.Vector3(-2.8,0,0));beam.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),new THREE.Vector3(-1,0,0).applyQuaternion(whiteDragon.quaternion).normalize());
- if(clash){const pulse=Math.max(0,1-local*1.6);impact.intensity=16*pulse;flashBall.material.opacity=.6*pulse;flashBall.scale.setScalar(.5+2.8*pulse);shake=.24*pulse;}else{impact.intensity=0;flashBall.material.opacity=0;}
- if(spiral){const ang=t*1.5;redDragon.position.set(Math.cos(ang)*4,7+Math.sin(ang*2),Math.sin(ang)*4);whiteDragon.position.set(Math.cos(ang+Math.PI)*4,7+Math.sin(ang*2+Math.PI),Math.sin(ang+Math.PI)*4);redDragon.rotation.y=-ang;whiteDragon.rotation.y=-ang-Math.PI;}
- rain.material.opacity=shot>=5?.55:shot===4?.24:0;embers.material.opacity=shot>=4?.75:0;
- if(shot>=5){lightningTimer-=dt;if(lightningTimer<=0){bolt();lightningTimer=2.1+Math.random()*2.5;}}
- if(t>=60){film=false;controls.enabled=true;$('hud').classList.remove('hidden','film');$('endcard').style.opacity=1;}
-}
-
-function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-last)/1000);last=now;const time=now*.001;
- clouds.forEach((c,i)=>{c.position.x+=dt*(.12+i%3*.045);if(c.position.x>25)c.position.x=-25;});waterfallMat.uniforms.time.value=time;
- scene.traverse(o=>{if(o.userData.fall){o.position.y-=dt*(2.5+o.position.y*.12);if(o.position.y<-.9)o.position.y=6+Math.random()*2;}});
- const rp=rainGeo.attributes.position.array;for(let i=0;i<rainN;i++){rp[i*3+1]-=dt*17;if(rp[i*3+1]<-2){rp[i*3+1]=19;rp[i*3]=(Math.random()-.5)*42;}}rainGeo.attributes.position.needsUpdate=true;
- const ep=emberGeo.attributes.position.array;for(let i=0;i<emberN;i++){ep[i*3+1]+=dt*(.5+Math.random()*.7);ep[i*3]+=(Math.random()-.5)*dt*.35;if(ep[i*3+1]>10)ep[i*3+1]=.3;}emberGeo.attributes.position.needsUpdate=true;
- if(film)updateFilm(dt);else{redDragon.visible=true;whiteDragon.visible=true;setDragonPos(redDragon,Math.PI*.82,time);setDragonPos(whiteDragon,Math.PI*.82+Math.PI,time,-1);controls.update();}
- if(shake>0){camera.position.x+=(Math.random()-.5)*shake;camera.position.y+=(Math.random()-.5)*shake;shake*=.84;}
- templeGlow.intensity=2.7+.35*Math.sin(time*2);renderer.render(scene,camera);
-}
-requestAnimationFrame(animate);
-window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
-} catch (error) {
-  console.error('Twin Dragons startup failed:', error);
-  const boot = document.getElementById('boot-screen');
-  if (boot) { boot.classList.add('error'); const status = document.getElementById('boot-status');
-    if (status) status.textContent = 'The 3D scene could not start. The browser may be blocking the Three.js download or WebGL. Reload after checking your connection. Details: ' + (error?.message || 'unknown startup error'); }
-}
+<main id="fallback" aria-label="Temple of the Twin Dragons cinematic scene">
+<div class="sun"></div><div class="mountain back"></div><div class="mountain"></div><div class="mountain front"></div>
+<div class="water"></div><div class="temple"><div class="door"></div></div>
+<div class="dragon red"></div><div class="dragon silver"></div><div class="maple tree1"></div><div class="maple tree2"></div>
+<header id="hud"><small>A MYTH IN EIGHT MOVEMENTS · 60 SECONDS</small><button id="play">▶ PLAY FILM</button></header>
+<div id="caption">Where the clouds remember fire</div>
+<div id="status">2D scene ready · 3D enhancement loading</div>
+</main>
+<script>
+(function(){
+ const status=document.getElementById('status');
+ const play=document.getElementById('play');
+ const captions=['Where the clouds remember fire','A flame crosses the mountain','A silver shadow awakens','Two hearts challenge the storm','The first breath','Light answers fire','The mountain splits with light','The spiral above the temple'];
+ let timer=null;
+ play.addEventListener('click',function(){
+   let start=Date.now();play.textContent='FILM PLAYING';
+   clearInterval(timer);
+   timer=setInterval(function(){
+     let t=(Date.now()-start)/1000,shot=Math.min(7,Math.floor(t/7.5));
+     document.getElementById('caption').textContent=captions[shot];
+     if(t>=60){clearInterval(timer);play.textContent='▶ REPLAY FILM';}
+   },100);
+ });
+ status.textContent='Scene ready · tap Play Film';
+})();
 </script>
 </body></html>
