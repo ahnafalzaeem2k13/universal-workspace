@@ -22,23 +22,28 @@
 ## Colab starter notebook
 
 - Notebook includes opt-in ZIP extraction protected by path traversal checks, symlink rejection, a 500 MiB expansion cap and a 2,000-entry cap. It only lists APK contents by default; APK execution is never performed. 7z is listed with `py7zr`; RAR needs a separate backend.
-- Image previews render in Colab. Current Colab MCP execution output is text-only, so images are not automatically passed into this chat as image inputs.
+- Image previews render in Colab. Colab MCP execution output remains text-only, but the deployed short-lived signed preview route plus assistant-side in-memory image handoff has now been exercised successfully; no attachment upload is required.
 
 - Added `Drive_File_Workspace.ipynb` with hidden credential input/Colab Secret support, browsing, download, basic format-aware inspection, and resumable upload examples.
 - The notebook JSON parsed and all six executable Python code cells compiled in the Colab runtime.
 
-## Authorization still required
+## Current authorization state
 
-The Worker requests `drive.file`, but the stored Google refresh token was originally authorized only for `drive.readonly`. The new scope is **not active yet**.
+Google OAuth authorization is complete. The stored refresh token now grants both required scopes:
+- `drive.readonly` — list and download existing Drive files.
+- `drive.file` — create folders and new files.
 
-1. Open the Worker OAuth start link in a browser:  
-   `https://drive-chatgpt-bridge.ahnafalzaeem2k13-3e5.workers.dev/oauth/start`
-2. Sign in to the same Google account used for Drive.
-3. Review and approve the requested Drive file access.
-4. The callback must return success and list both scopes. If Google reports a missing scope, add `drive.file` under the Google Cloud project's OAuth Data Access screen, then retry consent.
-5. Only after this succeeds should upload and folder creation tests be run.
+Live Worker health reported `uploadPermission: authorized`. A small test upload completed and was downloaded again successfully. The bridge does not expose rename, move, overwrite, or delete routes.
 
-Existing read/list/download access uses the previously stored read-only authorization and should continue to work while re-consent is pending.
+## Image relay added and verified (2026-12-07)
+
+- Added authenticated `GET /api/files/{id}/preview-link` to mint a 180-second HMAC-signed preview URL.
+- Added `GET /preview/{id}` to stream only image MIME types; max 20 MiB. The URL accepts no more than 300 seconds of lifetime, validates the signature, and never includes the API bearer secret.
+- Response caching is disabled. This route is read-only and does not modify Drive files.
+- Actual signed preview test returned HTTP 200 and `image/jpeg`, 1,552,497 bytes. SHA-256 matched the original file downloaded through the authenticated bridge.
+- Altered signature and expired signature tests both returned HTTP 403.
+- Colab MCP itself still emits text only. Assistant-side orchestration can resize the downloaded image in Colab and pass a compact in-memory JPEG preview to the assistant's visual input path, without a ChatGPT attachment upload.
+- The latest image inspected in this session was `IMG_20261207_170022_HDR.jpg`, 4000×2250 pixels, modified 2026-12-07. Original file remained unchanged.
 
 ## Limits and behavior
 
@@ -52,13 +57,13 @@ Existing read/list/download access uses the previously stored read-only authoriz
 
 ## Verification performed in this turn
 
-- GitHub source update succeeded for the Worker and Colab client.
-- Cloudflare Worker upload/deploy API returned `success: true`.
-- Cloudflare settings inspection confirmed the new `DRIVE_SCOPE` value and preservation of all three secret bindings plus the KV namespace binding.
-- Worker deployment compiled successfully in Cloudflare's upload API.
-- Live regression after deployment: public health returned HTTP 200; authenticated listing returned HTTP 200; pagination returned 32 unique IDs across all pages; a small ordinary binary file downloaded successfully (1,318 bytes) and the temporary local copy was removed.
-- The upload-scope probe returned the expected HTTP 403 and explicit reauthorization-required response. No Google upload session or Drive file was created.
-- No Drive file or folder has been created, edited, moved, overwritten or deleted in this turn.
+- GitHub source was updated and Worker code passed `node --check` in the Colab runtime.
+- Cloudflare's Worker content-only deployment endpoint returned `success: true`, preserving existing Worker configuration, secret bindings, and KV binding. Deployment ID: `6b4c090f7f9f4735b0dd4c7997cd913c`.
+- Live health and authenticated Drive API checks remained healthy.
+- Upload permission confirmed authorized. Created a small folder `ChatGPT Bridge Test` and uploaded `drive_bridge_upload_test.txt` (77 bytes). Downloaded it again and verified identical SHA-256. These two clearly named test artifacts remain in Drive because the Worker intentionally has no delete endpoint.
+- Image preview relay tests: signed preview response HTTP 200, exact original byte count 1,552,497, SHA-256 match; altered signature HTTP 403; expired signature HTTP 403.
+- Retrieved and visually inspected the actual latest image from Drive: `IMG_20261207_170022_HDR.jpg`, 1.55 MB, JPEG, 4000×2250. The original Drive image was not changed.
+- No existing Drive original was edited, renamed, moved, overwritten, or deleted.
 
 ## Resume procedure
 
