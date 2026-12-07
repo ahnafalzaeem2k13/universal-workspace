@@ -250,21 +250,28 @@ async function serveAssistantLatestImage(env, ticket) {
     return json({ error: "Invalid assistant read ticket" }, 403);
   }
   if (
-    grant?.action !== "latest-image" ||
+    !["latest-image", "file-image"].includes(grant?.action) ||
     !Number.isSafeInteger(grant.expiresAt) ||
-    grant.expiresAt < Math.floor(Date.now() / 1000)
+    grant.expiresAt < Math.floor(Date.now() / 1000) ||
+    (grant.action === "file-image" && (typeof grant.fileId !== "string" || !/^[A-Za-z0-9_-]{10,}$/.test(grant.fileId)))
   ) {
     return json({ error: "Assistant read ticket is invalid or expired" }, 403);
   }
 
   const accessToken = await token(env);
-  const found = await latestDriveImage(env, accessToken);
-  if (found.response) return found.response;
-  if (!found.file) {
-    return json({ error: found.limitReached ? "Image search reached its safety page limit" : "No image found in Drive" }, 404);
+  let file;
+  if (grant.action === "file-image") {
+    const response = await driveFetch("files/" + encodeURIComponent(grant.fileId) + "?fields=id,name,mimeType,size,modifiedTime", accessToken);
+    if (!response.ok) return driveError(response, "Drive image metadata lookup failed");
+    file = await response.json();
+  } else {
+    const found = await latestDriveImage(env, accessToken);
+    if (found.response) return found.response;
+    if (!found.file) {
+      return json({ error: found.limitReached ? "Image search reached its safety page limit" : "No image found in Drive" }, 404);
+    }
+    file = found.file;
   }
-
-  const file = found.file;
   const mimeType = safeMime(file.mimeType);
   if (!mimeType.startsWith("image/")) return json({ error: "Latest Drive item is not an image" }, 415);
   const size = Number(file.size || 0);
