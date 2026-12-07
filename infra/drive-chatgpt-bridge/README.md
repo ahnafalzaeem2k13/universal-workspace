@@ -161,3 +161,20 @@ For assistant-mediated image tasks, the Worker has a separate capability-ticket 
 - These routes are for assistant image workflows. The interactive starter notebook's normal DriveBridgeClient still uses its Colab Secret/hidden-prompt setup for general browsing, arbitrary file downloads and the other notebook features.
 
 A verified run on 2026-12-07 retrieved the latest Drive image, edited only the TV display in a separate 4000×2250 JPEG, uploaded that as a new Drive file, and re-downloaded it. The local and Drive-copy SHA-256 digests matched.
+
+
+## Runtime-expiry-safe assistant retrieval (verified 2026-12-07)
+
+Colab is a **disposable worker**, not the place where Drive authorization or durable state lives.
+
+1. The Google refresh token remains encrypted in Cloudflare KV, bound to the persistent `drive-chatgpt-bridge` Worker.
+2. For an assistant image task, the connected Cloudflare API writes a random, action-scoped ticket directly into the existing `TOKEN_STORE` KV namespace. The ticket has a short TTL; no Drive bearer token or Google refresh token is copied into Colab.
+3. The Worker consumes the ticket and retrieves the requested Drive image itself. The `file-image` action pins a specific file ID; `latest-image` searches by modified time.
+4. The assistant checks for a live Colab MCP runtime and can create a fresh temporary runtime when none is available. The runtime receives only the short-lived ticket URL and image bytes needed for that task. It does not need `DRIVE_BRIDGE_URL`, `DRIVE_BRIDGE_TOKEN`, or a persistent notebook session.
+5. If that runtime expires, it can be discarded and recreated; the Cloudflare OAuth connection and Drive authorization remain intact. No manual re-entry of Drive credentials is required for this assistant ticket path.
+
+**Verified:** a newly opened Colab MCP session reported both Drive environment variables absent, then retrieved the exact original `IMG_20261207_170022_HDR.jpg` through a Worker ticket. The response was JPEG, 1,552,497 bytes, 4000×2250; SHA-256 `03945534506c64e6e527905e0ff518f014ba987ada24918ac76b01c05de559b0`. This confirms retrieval did not depend on stored Colab secrets.
+
+**Important selection rule:** `latest-image` means newest modified image, which can select a generated derivative. Use `file-image` with a known original file ID when the source must not be confused with a later output.
+
+**Remaining limit:** this removes the long-lived Colab dependency for Drive access, but the current assistant image-generation tool still cannot accept image bytes returned by the internal file-transfer tools as an edit reference. Do not claim a GPT Image edit of the exact Drive original until a supported image-reference handoff is available.
