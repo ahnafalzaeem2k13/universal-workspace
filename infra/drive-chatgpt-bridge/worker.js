@@ -1,9 +1,629 @@
-const b64url = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
-const fromB64url=s=>Uint8Array.from(atob(s.replace(/-/g,"+").replace(/_/g,"/")+"=".repeat((4-s.length%4)%4)),c=>c.charCodeAt(0));
-const json=(d,s=200)=>new Response(JSON.stringify(d),{status:s,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","x-content-type-options":"nosniff"}});
-async function key(secret,uses){const raw=Uint8Array.from(atob(secret),c=>c.charCodeAt(0));if(raw.length!==32)throw Error("Invalid encryption key");return crypto.subtle.importKey("raw",raw,"AES-GCM",false,uses);}
-async function seal(v,secret){const iv=crypto.getRandomValues(new Uint8Array(12)),k=await key(secret,["encrypt"]),ct=await crypto.subtle.encrypt({name:"AES-GCM",iv},k,new TextEncoder().encode(JSON.stringify(v))),a=new Uint8Array(12+ct.byteLength);a.set(iv);a.set(new Uint8Array(ct),12);return b64url(a);}
-async function unseal(v,secret){const a=fromB64url(v);if(a.length<29)throw Error("Invalid stored token");const k=await key(secret,["decrypt"]),p=await crypto.subtle.decrypt({name:"AES-GCM",iv:a.slice(0,12)},k,a.slice(12));return JSON.parse(new TextDecoder().decode(p));}
-async function token(env){const raw=await env.TOKEN_STORE.get("google_oauth_tokens");if(!raw)throw Error("No Google authorization; visit /oauth/start");const saved=await unseal(raw,env.TOKEN_ENCRYPTION_KEY);const body=new URLSearchParams({client_id:env.CLIENT_ID,client_secret:env.CLIENT_SECRET,refresh_token:saved.refresh_token,grant_type:"refresh_token"});const r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body}),d=await r.json();if(!r.ok)throw Error("Google refresh failed: "+(d.error||r.status));return d.access_token;}
-async function drive(path,t){return fetch("https://www.googleapis.com/drive/v3/"+path,{headers:{authorization:"Bearer "+t}});}
-export default {async fetch(request,env){const u=new URL(request.url);if(u.pathname==="/health")return json({ok:true,service:"drive-chatgpt-bridge",status:"drive-api-ready",auth_required:true});if(u.pathname==="/oauth/start"){const state=b64url(crypto.getRandomValues(new Uint8Array(32))),verifier=b64url(crypto.getRandomValues(new Uint8Array(32))),challenge=b64url(await crypto.subtle.digest("SHA-256",new TextEncoder().encode(verifier)));await env.TOKEN_STORE.put("oauth_state:"+state,verifier,{expirationTtl:600});const a=new URL("https://accounts.google.com/o/oauth2/v2/auth");a.search=new URLSearchParams({client_id:env.CLIENT_ID,redirect_uri:env.REDIRECT_URI,response_type:"code",scope:env.DRIVE_SCOPE,access_type:"offline",prompt:"consent",state,code_challenge:challenge,code_challenge_method:"S256"}).toString();return Response.redirect(a.toString(),302);}if(u.pathname==="/oauth/callback"){const state=u.searchParams.get("state"),code=u.searchParams.get("code"),err=u.searchParams.get("error");if(err)return json({error:"Google authorization failed",detail:err},400);const v=state?await env.TOKEN_STORE.get("oauth_state:"+state):null;if(!v||!code)return json({error:"Invalid or expired OAuth state"},400);await env.TOKEN_STORE.delete("oauth_state:"+state);const body=new URLSearchParams({code,client_id:env.CLIENT_ID,client_secret:env.CLIENT_SECRET,redirect_uri:env.REDIRECT_URI,grant_type:"authorization_code",code_verifier:v}),r=await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body}),d=await r.json();if(!r.ok)return json({error:"Google token exchange failed",reason:d.error||"unknown"},502);if(!(d.scope||"").split(" ").includes(env.DRIVE_SCOPE)||!d.refresh_token)return json({error:"Required scope or refresh token missing",granted_scopes:d.scope||""},403);await env.TOKEN_STORE.put("google_oauth_tokens",await seal({refresh_token:d.refresh_token,scope:d.scope},env.TOKEN_ENCRYPTION_KEY));return json({ok:true,message:"Drive read-only authorization saved",scope:env.DRIVE_SCOPE});}if(u.pathname.startsWith("/api/")){if(!env.API_BEARER_TOKEN)return json({error:"Set API_BEARER_TOKEN as a Worker secret to enable private API"},503);if((request.headers.get("authorization")||"")!=="Bearer "+env.API_BEARER_TOKEN)return json({error:"Unauthorized"},401);if(request.method!=="GET")return json({error:"Method not allowed"},405);try{const t=await token(env);if(u.pathname==="/api/files"){const n=Math.max(1,Math.min(100,Math.floor(Number(u.searchParams.get("pageSize")||25)||25))),q=u.searchParams.get("q");let driveQ="trashed=false";if(q){const safe=q.replace(/\\/g,"\\\\").replace(/'/g,"\\'");driveQ+=" and name contains '"+safe+"'";}const p=new URLSearchParams({q:driveQ,orderBy:"modifiedTime desc",pageSize:String(n),fields:"files(id,name,mimeType,size,modifiedTime,webViewLink,parents),nextPageToken",includeItemsFromAllDrives:"true",supportsAllDrives:"true"});const page=u.searchParams.get("pageToken");if(page)p.set("pageToken",page);const r=await drive("files?"+p.toString(),t),d=await r.json();if(!r.ok)return json({error:"Drive list failed",status:r.status,details:d.error?.message||"unknown"},r.status===403?403:502);return json({files:d.files||[],nextPageToken:d.nextPageToken||null});}const prefix="/api/files/",suffix="/download";if(u.pathname.startsWith(prefix)&&u.pathname.endsWith(suffix)){const id=u.pathname.slice(prefix.length,-suffix.length);if(!/^[A-Za-z0-9_-]+$/.test(id))return json({error:"Invalid file ID"},400);const r=await drive("files/"+encodeURIComponent(id)+"?alt=media",t);if(!r.ok){const d=await r.json().catch(()=>({}));return json({error:"Drive download failed",status:r.status,details:d.error?.message||"unknown"},r.status===404?404:502);}const max=26214400,size=Number(r.headers.get("content-length")||0);if(size>max){await r.body?.cancel();return json({error:"File exceeds 25 MiB limit"},413);}const h=new Headers({"cache-control":"no-store","x-content-type-options":"nosniff","content-type":r.headers.get("content-type")||"application/octet-stream"});const reader=r.body?.getReader();if(!reader)return new Response(null,{headers:h});const chunks=[];let total=0;while(true){const part=await reader.read();if(part.done)break;total+=part.value.byteLength;if(total>max){await reader.cancel();return json({error:"File exceeds 25 MiB limit"},413);}chunks.push(part.value);}const blob=new Blob(chunks,{type:h.get("content-type")});return new Response(blob.stream(),{headers:h});}return json({error:"Not found"},404);}catch(e){return json({error:"Bridge request failed",details:String(e).slice(0,200)},502);}}return json({error:"Not found"},404);}};
+const b64url = (bytes) =>
+  btoa(String.fromCharCode(...new Uint8Array(bytes)))
+    .replace(/\+/g, "-")
+    .replace(/\//g, "_")
+    .replace(/=+$/, "");
+
+const fromB64url = (value) =>
+  Uint8Array.from(
+    atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4)),
+    (char) => char.charCodeAt(0),
+  );
+
+const DRIVE_FILE_SCOPE = "https://www.googleapis.com/auth/drive.file";
+const MAX_UPLOAD_BYTES = 5 * 1024 ** 4;
+const MAX_CHUNK_BYTES = 8 * 1024 * 1024;
+const MAX_DOWNLOAD_BYTES = 1024 * 1024 * 1024;
+const UPLOAD_TTL_SECONDS = 24 * 60 * 60;
+const DRIVE_FILE_FIELDS = "id,name,mimeType,size,modifiedTime,webViewLink,parents";
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+    },
+  });
+
+async function encryptionKey(secret, usages) {
+  const raw = Uint8Array.from(atob(secret), (char) => char.charCodeAt(0));
+  if (raw.length !== 32) throw new Error("Invalid token-encryption key");
+  return crypto.subtle.importKey("raw", raw, "AES-GCM", false, usages);
+}
+
+async function seal(value, secret) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const key = await encryptionKey(secret, ["encrypt"]);
+  const ciphertext = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(JSON.stringify(value)),
+  );
+  const output = new Uint8Array(12 + ciphertext.byteLength);
+  output.set(iv);
+  output.set(new Uint8Array(ciphertext), 12);
+  return b64url(output);
+}
+
+async function unseal(value, secret) {
+  const bytes = fromB64url(value);
+  if (bytes.length < 29) throw new Error("Invalid stored authorization");
+  const key = await encryptionKey(secret, ["decrypt"]);
+  const plaintext = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: bytes.slice(0, 12) },
+    key,
+    bytes.slice(12),
+  );
+  return JSON.parse(new TextDecoder().decode(plaintext));
+}
+
+async function token(env, requireFileScope = false) {
+  const encrypted = await env.TOKEN_STORE.get("google_oauth_tokens");
+  if (!encrypted) throw new Error("Google authorization is missing; visit /oauth/start");
+
+  const saved = await unseal(encrypted, env.TOKEN_ENCRYPTION_KEY);
+  const granted = new Set((saved.scope || "").split(/\s+/).filter(Boolean));
+
+  if (requireFileScope && !granted.has(DRIVE_FILE_SCOPE)) {
+    throw new Error("Upload permission is not authorized yet; visit /oauth/start and approve Drive file access");
+  }
+
+  const body = new URLSearchParams({
+    client_id: env.CLIENT_ID,
+    client_secret: env.CLIENT_SECRET,
+    refresh_token: saved.refresh_token,
+    grant_type: "refresh_token",
+  });
+
+  const response = await fetch("https://oauth2.googleapis.com/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body,
+  });
+  const data = await response.json();
+
+  if (!response.ok) {
+    throw new Error("Google token refresh failed: " + (data.error || response.status));
+  }
+  return data.access_token;
+}
+
+async function driveFetch(path, accessToken, options = {}) {
+  const headers = new Headers(options.headers || {});
+  headers.set("authorization", "Bearer " + accessToken);
+  return fetch("https://www.googleapis.com/drive/v3/" + path, {
+    ...options,
+    headers,
+  });
+}
+
+function validFileId(value) {
+  return /^[A-Za-z0-9_-]+$/.test(value);
+}
+
+function safeName(value) {
+  if (typeof value !== "string") return "";
+  return value
+    .replace(/[\\/\u0000-\u001f\u007f]/g, "_")
+    .trim()
+    .slice(0, 240);
+}
+
+function safeMime(value) {
+  if (typeof value !== "string" || value.length > 200 || /[\r\n]/.test(value)) {
+    return "application/octet-stream";
+  }
+  return value || "application/octet-stream";
+}
+
+function parseCommittedOffset(response) {
+  const range = response.headers.get("range") || "";
+  const match = /^bytes=0-(\d+)$/i.exec(range);
+  return match ? Number(match[1]) + 1 : 0;
+}
+
+async function relayDownload(response, request, maxBytes = MAX_DOWNLOAD_BYTES) {
+  const contentLength = Number(response.headers.get("content-length") || 0);
+  if (contentLength > maxBytes) {
+    await response.body?.cancel();
+    return json({ error: "File exceeds the 1 GiB per-request download limit" }, 413);
+  }
+
+  const headers = new Headers({
+    "cache-control": "no-store",
+    "x-content-type-options": "nosniff",
+    "content-type": response.headers.get("content-type") || "application/octet-stream",
+    "accept-ranges": response.headers.get("accept-ranges") || "bytes",
+  });
+
+  for (const name of ["content-length", "content-range"]) {
+    const value = response.headers.get(name);
+    if (value) headers.set(name, value);
+  }
+
+  const disposition = response.headers.get("content-disposition");
+  if (disposition) headers.set("content-disposition", disposition);
+
+  let total = 0;
+  const body = response.body
+    ? response.body.pipeThrough(
+        new TransformStream({
+          transform(chunk, controller) {
+            total += chunk.byteLength;
+            if (total > maxBytes) {
+              controller.error(new Error("Download exceeded the configured limit"));
+              return;
+            }
+            controller.enqueue(chunk);
+          },
+        }),
+      )
+    : null;
+
+  return new Response(body, { status: response.status, headers });
+}
+
+async function driveError(response, label) {
+  const body = await response.json().catch(() => ({}));
+  return json(
+    {
+      error: label,
+      status: response.status,
+      details: body.error?.message || body.error_description || "Google Drive request failed",
+    },
+    response.status === 404 ? 404 : response.status === 403 ? 403 : 502,
+  );
+}
+
+async function createUploadSession(request, env) {
+  const body = await request.json().catch(() => null);
+  if (!body || typeof body !== "object") return json({ error: "Expected JSON upload metadata" }, 400);
+
+  const name = safeName(body.name);
+  const mimeType = safeMime(body.mimeType);
+  const size = Number(body.size);
+  const parentId = body.parentId == null ? null : String(body.parentId);
+
+  if (!name) return json({ error: "A valid file name is required" }, 400);
+  if (!Number.isSafeInteger(size) || size < 1 || size > MAX_UPLOAD_BYTES) {
+    return json({ error: "File size must be between 1 byte and 5 TiB" }, 413);
+  }
+  if (parentId && !validFileId(parentId)) return json({ error: "Invalid parent folder ID" }, 400);
+
+  const accessToken = await token(env, true);
+  const metadata = { name, mimeType };
+  if (parentId) metadata.parents = [parentId];
+
+  const url =
+    "https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true&fields=" +
+    encodeURIComponent(DRIVE_FILE_FIELDS);
+
+  const response = await fetch(url, {
+    method: "POST",
+    headers: {
+      authorization: "Bearer " + accessToken,
+      "content-type": "application/json; charset=UTF-8",
+      "x-upload-content-type": mimeType,
+      "x-upload-content-length": String(size),
+    },
+    body: JSON.stringify(metadata),
+  });
+
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "");
+    return json(
+      { error: "Could not start Google Drive upload", status: response.status, details: detail.slice(0, 500) },
+      response.status === 403 ? 403 : 502,
+    );
+  }
+
+  const sessionUrl = response.headers.get("location");
+  if (!sessionUrl || !sessionUrl.startsWith("https://www.googleapis.com/upload/drive/")) {
+    return json({ error: "Google Drive did not return a valid resumable session" }, 502);
+  }
+
+  const uploadId = b64url(crypto.getRandomValues(new Uint8Array(24)));
+  const record = {
+    sessionUrl,
+    name,
+    mimeType,
+    size,
+    offset: 0,
+    createdAt: new Date().toISOString(),
+  };
+
+  await env.TOKEN_STORE.put("drive_upload:" + uploadId, JSON.stringify(record), {
+    expirationTtl: UPLOAD_TTL_SECONDS,
+  });
+
+  return json(
+    {
+      uploadId,
+      chunkSize: MAX_CHUNK_BYTES,
+      nextOffset: 0,
+      expiresInSeconds: UPLOAD_TTL_SECONDS,
+    },
+    201,
+  );
+}
+
+async function getUploadRecord(env, uploadId) {
+  const raw = await env.TOKEN_STORE.get("drive_upload:" + uploadId);
+  return raw ? JSON.parse(raw) : null;
+}
+
+async function uploadStatus(env, uploadId) {
+  const record = await getUploadRecord(env, uploadId);
+  if (!record) return json({ error: "Upload session not found or expired" }, 404);
+
+  const response = await fetch(record.sessionUrl, {
+    method: "PUT",
+    headers: {
+      "content-length": "0",
+      "content-range": "bytes */" + record.size,
+    },
+  });
+
+  if (response.status === 308) {
+    record.offset = parseCommittedOffset(response);
+    await env.TOKEN_STORE.put("drive_upload:" + uploadId, JSON.stringify(record), {
+      expirationTtl: UPLOAD_TTL_SECONDS,
+    });
+    return json({ complete: false, nextOffset: record.offset, size: record.size });
+  }
+
+  if (response.status === 200 || response.status === 201) {
+    const file = await response.json().catch(() => null);
+    await env.TOKEN_STORE.delete("drive_upload:" + uploadId);
+    return json({ complete: true, file });
+  }
+
+  if (response.status === 404 || response.status === 410) {
+    await env.TOKEN_STORE.delete("drive_upload:" + uploadId);
+    return json({ error: "Google Drive upload session expired; start a new upload" }, 410);
+  }
+
+  const detail = await response.text().catch(() => "");
+  return json(
+    { error: "Could not resume upload status", status: response.status, details: detail.slice(0, 300) },
+    502,
+  );
+}
+
+async function acceptUploadChunk(request, env, uploadId) {
+  const record = await getUploadRecord(env, uploadId);
+  if (!record) return json({ error: "Upload session not found or expired" }, 404);
+
+  const contentRange = request.headers.get("content-range") || "";
+  const match = /^bytes (\d+)-(\d+)\/(\d+)$/i.exec(contentRange);
+  if (!match) return json({ error: "A valid Content-Range header is required" }, 400);
+
+  const start = Number(match[1]);
+  const end = Number(match[2]);
+  const total = Number(match[3]);
+  const chunkLength = end - start + 1;
+
+  if (
+    total !== record.size ||
+    start !== record.offset ||
+    !Number.isSafeInteger(chunkLength) ||
+    chunkLength < 1 ||
+    chunkLength > MAX_CHUNK_BYTES ||
+    end >= total
+  ) {
+    return json({ error: "Chunk range does not match the current upload offset or size" }, 409);
+  }
+
+  const isFinal = end + 1 === total;
+  if (!isFinal && chunkLength % (256 * 1024) !== 0) {
+    return json({ error: "Non-final chunks must be a multiple of 256 KiB" }, 400);
+  }
+
+  const bytes = new Uint8Array(await request.arrayBuffer());
+  if (bytes.byteLength !== chunkLength) {
+    return json({ error: "Chunk body length does not match Content-Range" }, 400);
+  }
+
+  const response = await fetch(record.sessionUrl, {
+    method: "PUT",
+    headers: {
+      "content-length": String(bytes.byteLength),
+      "content-range": contentRange,
+      "content-type": record.mimeType,
+    },
+    body: bytes,
+  });
+
+  if (response.status === 308) {
+    record.offset = parseCommittedOffset(response);
+    await env.TOKEN_STORE.put("drive_upload:" + uploadId, JSON.stringify(record), {
+      expirationTtl: UPLOAD_TTL_SECONDS,
+    });
+    return json({ complete: false, nextOffset: record.offset, size: record.size }, 202);
+  }
+
+  if (response.status === 200 || response.status === 201) {
+    const file = await response.json().catch(() => null);
+    await env.TOKEN_STORE.delete("drive_upload:" + uploadId);
+    return json({ complete: true, file });
+  }
+
+  if (response.status === 404 || response.status === 410) {
+    await env.TOKEN_STORE.delete("drive_upload:" + uploadId);
+    return json({ error: "Google Drive upload session expired; start a new upload" }, 410);
+  }
+
+  const detail = await response.text().catch(() => "");
+  return json(
+    { error: "Google Drive rejected the upload chunk", status: response.status, details: detail.slice(0, 500) },
+    502,
+  );
+}
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/health" && request.method === "GET") {
+      return json({
+        ok: true,
+        service: "drive-chatgpt-bridge",
+        status: "drive-api-ready",
+        uploadMode: "resumable",
+        uploadPermission: "reauthorization-required-until-drive-file-scope-granted",
+        maxChunkBytes: MAX_CHUNK_BYTES,
+        maxUploadBytes: MAX_UPLOAD_BYTES,
+        maxDownloadBytesPerRequest: MAX_DOWNLOAD_BYTES,
+        destructiveOperations: false,
+      });
+    }
+
+    if (url.pathname === "/oauth/start" && request.method === "GET") {
+      const state = b64url(crypto.getRandomValues(new Uint8Array(32)));
+      const verifier = b64url(crypto.getRandomValues(new Uint8Array(32)));
+      const challenge = b64url(
+        await crypto.subtle.digest("SHA-256", new TextEncoder().encode(verifier)),
+      );
+      await env.TOKEN_STORE.put("oauth_state:" + state, verifier, { expirationTtl: 600 });
+
+      const authorization = new URL("https://accounts.google.com/o/oauth2/v2/auth");
+      authorization.search = new URLSearchParams({
+        client_id: env.CLIENT_ID,
+        redirect_uri: env.REDIRECT_URI,
+        response_type: "code",
+        scope: env.DRIVE_SCOPE,
+        access_type: "offline",
+        prompt: "consent",
+        state,
+        code_challenge: challenge,
+        code_challenge_method: "S256",
+      }).toString();
+      return Response.redirect(authorization.toString(), 302);
+    }
+
+    if (url.pathname === "/oauth/callback" && request.method === "GET") {
+      const state = url.searchParams.get("state");
+      const code = url.searchParams.get("code");
+      const oauthError = url.searchParams.get("error");
+
+      if (oauthError) return json({ error: "Google authorization failed", detail: oauthError }, 400);
+
+      const verifier = state ? await env.TOKEN_STORE.get("oauth_state:" + state) : null;
+      if (!verifier || !code) return json({ error: "Invalid or expired OAuth state" }, 400);
+      await env.TOKEN_STORE.delete("oauth_state:" + state);
+
+      const body = new URLSearchParams({
+        code,
+        client_id: env.CLIENT_ID,
+        client_secret: env.CLIENT_SECRET,
+        redirect_uri: env.REDIRECT_URI,
+        grant_type: "authorization_code",
+        code_verifier: verifier,
+      });
+
+      const response = await fetch("https://oauth2.googleapis.com/token", {
+        method: "POST",
+        headers: { "content-type": "application/x-www-form-urlencoded" },
+        body,
+      });
+      const data = await response.json();
+
+      if (!response.ok) {
+        return json({ error: "Google token exchange failed", reason: data.error || "unknown" }, 502);
+      }
+
+      const granted = new Set((data.scope || "").split(/\s+/).filter(Boolean));
+      const required = (env.DRIVE_SCOPE || "").split(/\s+/).filter(Boolean);
+      if (!data.refresh_token || !required.every((scope) => granted.has(scope))) {
+        return json(
+          {
+            error: "Google did not grant every required scope; existing authorization was preserved",
+            missingScopes: required.filter((scope) => !granted.has(scope)),
+          },
+          403,
+        );
+      }
+
+      await env.TOKEN_STORE.put(
+        "google_oauth_tokens",
+        await seal({ refresh_token: data.refresh_token, scope: data.scope }, env.TOKEN_ENCRYPTION_KEY),
+      );
+
+      return json({
+        ok: true,
+        message: "Drive authorization saved",
+        granted: required,
+        capabilities: ["list", "download", "upload-new-files", "create-folders", "export-workspace-files"],
+      });
+    }
+
+    if (!url.pathname.startsWith("/api/")) return json({ error: "Not found" }, 404);
+    if (!env.API_BEARER_TOKEN) return json({ error: "Private API is not configured" }, 503);
+
+    if ((request.headers.get("authorization") || "") !== "Bearer " + env.API_BEARER_TOKEN) {
+      return json({ error: "Unauthorized" }, 401);
+    }
+
+    const uploadMatch = /^\/api\/uploads\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+    const downloadMatch = /^\/api\/files\/([A-Za-z0-9_-]+)\/download$/.exec(url.pathname);
+    const exportMatch = /^\/api\/files\/([A-Za-z0-9_-]+)\/export$/.exec(url.pathname);
+
+    try {
+      if (url.pathname === "/api/files" && request.method === "GET") {
+        const pageSize = Math.max(
+          1,
+          Math.min(100, Math.floor(Number(url.searchParams.get("pageSize") || 25) || 25)),
+        );
+        const query = url.searchParams.get("q");
+        let driveQuery = "trashed=false";
+
+        if (query) {
+          const escaped = query.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          driveQuery += " and name contains '" + escaped + "'";
+        }
+
+        const params = new URLSearchParams({
+          q: driveQuery,
+          orderBy: "modifiedTime desc",
+          pageSize: String(pageSize),
+          fields: "files(" + DRIVE_FILE_FIELDS + "),nextPageToken",
+          includeItemsFromAllDrives: "true",
+          supportsAllDrives: "true",
+        });
+        const pageToken = url.searchParams.get("pageToken");
+        if (pageToken) params.set("pageToken", pageToken);
+
+        const accessToken = await token(env);
+        const response = await driveFetch("files?" + params.toString(), accessToken);
+        const data = await response.json().catch(() => ({}));
+        if (!response.ok) {
+          return json(
+            { error: "Drive listing failed", status: response.status, details: data.error?.message || "unknown" },
+            response.status === 403 ? 403 : 502,
+          );
+        }
+        return json({ files: data.files || [], nextPageToken: data.nextPageToken || null });
+      }
+
+      if (url.pathname === "/api/folders" && request.method === "POST") {
+        const body = await request.json().catch(() => null);
+        const name = safeName(body?.name);
+        const parentId = body?.parentId == null ? null : String(body.parentId);
+        if (!name) return json({ error: "A valid folder name is required" }, 400);
+        if (parentId && !validFileId(parentId)) return json({ error: "Invalid parent folder ID" }, 400);
+
+        const metadata = { name, mimeType: "application/vnd.google-apps.folder" };
+        if (parentId) metadata.parents = [parentId];
+
+        const accessToken = await token(env, true);
+        const response = await driveFetch(
+          "files?supportsAllDrives=true&fields=" + encodeURIComponent(DRIVE_FILE_FIELDS),
+          accessToken,
+          {
+            method: "POST",
+            headers: { "content-type": "application/json; charset=UTF-8" },
+            body: JSON.stringify(metadata),
+          },
+        );
+        if (!response.ok) return driveError(response, "Could not create Drive folder");
+        return json({ folder: await response.json() }, 201);
+      }
+
+      if (url.pathname === "/api/uploads" && request.method === "POST") {
+        return await createUploadSession(request, env);
+      }
+
+      if (uploadMatch && request.method === "GET") {
+        return await uploadStatus(env, uploadMatch[1]);
+      }
+
+      if (uploadMatch && request.method === "PUT") {
+        return await acceptUploadChunk(request, env, uploadMatch[1]);
+      }
+
+      if (url.pathname === "/api/files/upload" && request.method === "POST") {
+        const form = await request.formData();
+        const file = form.get("file");
+        if (!(file instanceof File)) return json({ error: "Multipart field 'file' is required" }, 400);
+        if (file.size > MAX_UPLOAD_BYTES) return json({ error: "File exceeds the 5 TiB upload limit" }, 413);
+
+        const name = safeName(file.name);
+        if (!name) return json({ error: "A valid file name is required" }, 400);
+        const parentValue = form.get("parentId");
+        const parentId = parentValue == null || parentValue === "" ? null : String(parentValue);
+        if (parentId && !validFileId(parentId)) return json({ error: "Invalid parent folder ID" }, 400);
+
+        const metadata = { name, mimeType: safeMime(file.type) };
+        if (parentId) metadata.parents = [parentId];
+
+        const uploadForm = new FormData();
+        uploadForm.append(
+          "metadata",
+          new Blob([JSON.stringify(metadata)], { type: "application/json" }),
+        );
+        uploadForm.append("file", file, name);
+
+        const accessToken = await token(env, true);
+        const response = await fetch(
+          "https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true&fields=" +
+            encodeURIComponent(DRIVE_FILE_FIELDS),
+          {
+            method: "POST",
+            headers: { authorization: "Bearer " + accessToken },
+            body: uploadForm,
+          },
+        );
+        if (!response.ok) return driveError(response, "Could not upload new Drive file");
+        return json({ file: await response.json() }, 201);
+      }
+
+      if (downloadMatch && request.method === "GET") {
+        const accessToken = await token(env);
+        const headers = {};
+        const requestedRange = request.headers.get("range");
+        if (requestedRange && /^bytes=\d*-\d*(,\s*bytes=\d*-\d*)*$/.test(requestedRange)) {
+          headers.range = requestedRange;
+        }
+
+        const response = await driveFetch(
+          "files/" + encodeURIComponent(downloadMatch[1]) + "?alt=media",
+          accessToken,
+          { headers },
+        );
+        if (!response.ok) return driveError(response, "Drive download failed");
+        return await relayDownload(response, request);
+      }
+
+      if (exportMatch && request.method === "GET") {
+        const mimeType = url.searchParams.get("mimeType") || "application/pdf";
+        const allowed = new Set([
+          "application/pdf",
+          "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+          "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+          "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+          "text/plain",
+          "text/csv",
+          "application/zip",
+          "image/png",
+          "image/jpeg",
+          "image/svg+xml",
+        ]);
+        if (!allowed.has(mimeType)) return json({ error: "Export format is not allowed" }, 400);
+
+        const accessToken = await token(env);
+        const response = await driveFetch(
+          "files/" + encodeURIComponent(exportMatch[1]) + "/export?mimeType=" + encodeURIComponent(mimeType),
+          accessToken,
+        );
+        if (!response.ok) return driveError(response, "Google Workspace export failed");
+        return await relayDownload(response, request);
+      }
+
+      return json({ error: "Not found" }, 404);
+    } catch (error) {
+      return json({ error: "Bridge request failed", details: String(error).slice(0, 300) }, 502);
+    }
+  },
+};
