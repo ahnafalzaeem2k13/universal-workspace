@@ -68,13 +68,21 @@ class DriveBridgeClient:
                 time.sleep(0.5 * (2 ** attempt))
         raise DriveBridgeError(f"Bridge request failed after 3 attempts: {last_error}")
 
-    def list_files(self, *, page_size: int = 100, q: str | None = None) -> dict:
-        """List the current Drive page, sorted by newest modified time."""
+    def list_files(
+        self,
+        *,
+        page_size: int = 100,
+        q: str | None = None,
+        page_token: str | None = None,
+    ) -> dict:
+        """List one Drive page, sorted by newest modified time."""
         if not 1 <= page_size <= 100:
             raise ValueError("page_size must be between 1 and 100")
         params: dict[str, Any] = {"pageSize": page_size}
         if q:
             params["q"] = q
+        if page_token:
+            params["pageToken"] = page_token
         response = self._request("GET", "/api/files", params=params)
         try:
             data = response.json()
@@ -85,6 +93,35 @@ class DriveBridgeClient:
         if not isinstance(data, dict) or not isinstance(data.get("files"), list):
             raise DriveBridgeError("Bridge response is missing the files array")
         return data
+
+    def list_all_files(
+        self,
+        *,
+        page_size: int = 100,
+        q: str | None = None,
+        max_pages: int = 1000,
+    ) -> list[dict]:
+        """Fetch all pages, detecting repeated cursors and enforcing a page cap."""
+        if max_pages < 1:
+            raise ValueError("max_pages must be at least 1")
+        files: list[dict] = []
+        page_token: str | None = None
+        seen_tokens: set[str] = set()
+        for _ in range(max_pages):
+            page = self.list_files(
+                page_size=page_size, q=q, page_token=page_token
+            )
+            files.extend(page["files"])
+            next_token = page.get("nextPageToken")
+            if not next_token:
+                return files
+            if next_token in seen_tokens:
+                raise DriveBridgeError("Drive returned a repeated page token")
+            seen_tokens.add(next_token)
+            page_token = next_token
+        raise DriveBridgeError(
+            f"Drive listing exceeded the safety cap of {max_pages} pages"
+        )
 
     def download_file(self, file_id: str, destination: str | Path) -> Path:
         """Download one file atomically; delete partial output on every failure."""
