@@ -1,9 +1,11 @@
 # Drive bridge verification checkpoint
 
 **Updated:** 2026-12-07 (Asia/Dhaka)  
-**State:** New-file upload and Workspace export code deployed and read/list/download regression-tested; Google re-consent for `drive.file` is still required before uploads/folder creation can be used.
+**State:** Final Worker deployment is live; read/list/download regression-tested; Google re-consent for `drive.file` is still required before uploads/folder creation can be used. Colab starter notebook added and syntax-checked.
 
 ## Deployed changes
+
+- Latest Cloudflare deployment ID: `305487ea3626409fbbfa12e27baa5b7c`.
 
 - Cloudflare Worker `drive-chatgpt-bridge` deployed at the URL in `README.md`.
 - Google scope configuration now requests both:
@@ -16,6 +18,11 @@
 - Upload sessions keep the Google resumable URL in KV (not in client responses) and expire after 24 hours.
 - No rename, move, overwrite, or delete endpoint was added.
 - The Python client in `colab_client.py` now supports resumable new-file uploads, folder creation, Workspace exports, bounded streaming downloads and pagination.
+
+## Colab starter notebook
+
+- Added `Drive_File_Workspace.ipynb` with hidden credential input/Colab Secret support, browsing, download, basic format-aware inspection, and resumable upload examples.
+- The notebook JSON parsed and all six executable Python code cells compiled in the Colab runtime.
 
 ## Authorization still required
 
