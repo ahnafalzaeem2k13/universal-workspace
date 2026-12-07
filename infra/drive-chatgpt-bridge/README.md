@@ -135,7 +135,16 @@ Google recommends resumable upload for large files and interrupted/mobile connec
 - No rename, move, overwrite, or delete endpoints are exposed.
 - Original files are preserved by default. Save processed results as separate new files.
 - Upload sessions expire automatically after 24 hours; an interrupted upload can be resumed only while the local source and session still exist.
-- The notebook renders image previews inside the Colab notebook. The current Colab MCP execution action returns text only, so those visual previews are not automatically embedded into this ChatGPT conversation; this does not require a ChatGPT attachment upload.
+- Colab MCP execution still returns text only. To bridge image pixels into the assistant's visual input without a ChatGPT attachment, the Worker now provides an authenticated preview-link minting route and a short-lived HMAC-signed image relay. Signed links expire after 180 seconds (maximum accepted lifetime 300 seconds), only image MIME types are served, previews are capped at 20 MiB, and responses are marked no-store. The API bearer token is never placed in the URL.
 
 The Worker and KV persist independently of Colab. Free Colab runtime availability and lifetime are not guaranteed.
 - This is not a direct, always-on native Google Drive connector inside Free-plan ChatGPT. The current route is Colab MCP → Worker → Google Drive.
+
+
+## Chat image relay
+
+- Authenticated minting route: `GET /api/files/{id}/preview-link` with the normal bearer header.
+- Temporary image route: `GET /preview/{id}?expires=...&signature=...`. The HMAC signature is checked server-side using the API bearer secret; the bearer secret itself is never exposed in the URL.
+- Scope is deliberately narrow: image MIME types only, 20 MiB maximum, 180-second links (at most 300 seconds accepted), no-store response headers, no write access, and no changes to Drive originals.
+- Verified on 2026-12-07: the preview stream returned the original JPEG bytes (1,552,497 bytes) with matching SHA-256; a tampered signature and an expired link both returned HTTP 403.
+- The Colab MCP action itself remains text-only. The assistant workflow can request a small resized JPEG preview through Colab and hand that image data to its visual input path. This is a temporary in-memory handoff; the original file stays in Drive unchanged.
