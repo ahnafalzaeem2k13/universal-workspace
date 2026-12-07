@@ -367,12 +367,22 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/health" && request.method === "GET") {
+      let uploadAuthorized = false;
+      try {
+        const encrypted = await env.TOKEN_STORE.get("google_oauth_tokens");
+        if (encrypted) {
+          const saved = await unseal(encrypted, env.TOKEN_ENCRYPTION_KEY);
+          uploadAuthorized = (saved.scope || "").split(/\\s+/).includes(DRIVE_FILE_SCOPE);
+        }
+      } catch {
+        uploadAuthorized = false;
+      }
       return json({
         ok: true,
         service: "drive-chatgpt-bridge",
         status: "drive-api-ready",
         uploadMode: "resumable",
-        uploadPermission: "reauthorization-required-until-drive-file-scope-granted",
+        uploadPermission: uploadAuthorized ? "authorized" : "authorization-required",
         maxChunkBytes: MAX_CHUNK_BYTES,
         maxUploadBytes: MAX_UPLOAD_BYTES,
         maxDownloadBytesPerRequest: MAX_DOWNLOAD_BYTES,
