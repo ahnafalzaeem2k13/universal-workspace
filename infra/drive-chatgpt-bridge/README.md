@@ -24,11 +24,11 @@ This folder stores the source and usage notes for the read-only Google Drive bri
 | GET | `/health` | Service status | No |
 | GET | `/oauth/start` | Start Google OAuth with PKCE | Browser flow |
 | GET | `/oauth/callback` | Complete OAuth and store encrypted refresh token | OAuth state |
-| GET | `/api/files?pageSize=1..100` | List Drive files, newest first | Bearer token |
+| GET | `/api/files?pageSize=1..100&pageToken=...` | List Drive files, newest first, with pagination | Bearer token |
 | GET | `/api/files?q=filename` | Search names using Drive `name contains` | Bearer token |
 | GET | `/api/files/{fileId}/download` | Download a Drive file (25 MiB configured limit) | Bearer token |
 
-The current deployed list endpoint returns `nextPageToken`, but does not yet accept a `pageToken` input. The present Drive listing contains 32 entries, so the first 100-item page covers the current listing. The download endpoint is intended for uploaded/binary files. Google Workspace-native documents may need Drive export support, which is not implemented yet.
+The list endpoint accepts `pageToken` and returns `nextPageToken`; it includes accessible shared-drive items and supports filename search. The download endpoint enforces a 25 MiB cap even when the upstream omits `Content-Length`. It is intended for uploaded/binary files. Google Workspace-native documents may need Drive export support, which is not implemented yet.
 
 ## Cloudflare bindings
 
