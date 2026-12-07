@@ -5,7 +5,7 @@
 
 ## Deployed changes
 
-- Latest Cloudflare deployment ID: `305487ea3626409fbbfa12e27baa5b7c`.
+- Latest Cloudflare deployment ID: `7dd79d8cd8c14534a2bc913539a7da87`.
 
 - Cloudflare Worker `drive-chatgpt-bridge` deployed at the URL in `README.md`.
 - Google scope configuration now requests both:
