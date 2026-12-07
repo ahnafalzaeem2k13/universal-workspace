@@ -1,7 +1,7 @@
 # Drive bridge verification checkpoint
 
 **Updated:** 2026-12-07 (Asia/Dhaka)  
-**State:** New-file upload and Workspace export code deployed; Google re-consent for `drive.file` is still required before uploads/folder creation can be used.
+**State:** New-file upload and Workspace export code deployed and read/list/download regression-tested; Google re-consent for `drive.file` is still required before uploads/folder creation can be used.
 
 ## Deployed changes
 
@@ -32,7 +32,7 @@ Existing read/list/download access uses the previously stored read-only authoriz
 
 ## Limits and behavior
 
-- Maximum declared upload size: 5 TiB per file (Google Drive quota and API limits still apply).
+- Maximum declared upload size: 5 TB per file (5,000,000,000,000 bytes) (Google Drive quota and API limits still apply).
 - Maximum chunk request: 8 MiB; non-final chunks must be multiples of 256 KiB.
 - Upload session TTL: 24 hours.
 - Downloads: 1 GiB maximum per request, with streaming and optional HTTP Range forwarding.
@@ -46,7 +46,8 @@ Existing read/list/download access uses the previously stored read-only authoriz
 - Cloudflare Worker upload/deploy API returned `success: true`.
 - Cloudflare settings inspection confirmed the new `DRIVE_SCOPE` value and preservation of all three secret bindings plus the KV namespace binding.
 - Worker deployment compiled successfully in Cloudflare's upload API.
-- Live authenticated listing/download regression and the new upload endpoints have **not yet been re-tested in this turn**; upload tests must wait until Google re-consent is completed.
+- Live regression after deployment: public health returned HTTP 200; authenticated listing returned HTTP 200; pagination returned 32 unique IDs across all pages; a small ordinary binary file downloaded successfully (1,318 bytes) and the temporary local copy was removed.
+- The upload-scope probe returned the expected HTTP 403 and explicit reauthorization-required response. No Google upload session or Drive file was created.
 - No Drive file or folder has been created, edited, moved, overwritten or deleted in this turn.
 
 ## Resume procedure
