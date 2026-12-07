@@ -97,3 +97,23 @@ Live Worker health reported `uploadPermission: authorized`. A small test upload 
 - Re-downloaded the newest Drive image through a fresh read ticket: HTTP 200, 962,396 bytes, SHA-256 ef74478279f359e21ecbf15a1cca89731c98b4af4566d516093c954faf56822c, matching the locally generated output exactly.
 - The original Drive image was not modified. The TV display region was composited with a stylized illustrated Christmas scene; all pixels outside the TV screen mask were preserved from the original.
 - Ticket caveat: Cloudflare KV deletion is eventually consistent, so consume-once is best-effort within the 120-second TTL. Tickets are random, per-task, action-scoped, and should never be shared.
+
+
+## Runtime-expiry resilience verification (2026-12-07)
+
+- **Persistent source of truth:** Google OAuth refresh token remains encrypted in Cloudflare KV behind the persistent Worker. It does not depend on a live Colab runtime.
+- **Ticket creation:** used the connected Cloudflare API to write an action-scoped, high-entropy read ticket directly into the existing `TOKEN_STORE` KV namespace with a 240-second expiry. No Drive bearer token or Google refresh token was exposed to Colab.
+- **Runtime test:** opened a fresh Colab MCP session. Checked `DRIVE_BRIDGE_URL` and `DRIVE_BRIDGE_TOKEN`; both were absent. Despite that, the Worker ticket successfully streamed the exact original Drive image into the temporary runtime.
+- **Source pinned:** used the `file-image` action for original file ID `1shkoQIAyKrcXE-VlSUatruUx6um5nKkm`, not `latest-image`, because a newer Christmas derivative already existed and would otherwise win a modified-time sort.
+- **Verified original:** `IMG_20261207_170022_HDR.jpg`, JPEG, 4000×2250, 1,552,497 bytes, SHA-256 `03945534506c64e6e527905e0ff518f014ba987ada24918ac76b01c05de559b0`.
+- **Result:** Drive retrieval is independent of Colab secrets and any one persistent Colab runtime. A fresh runtime/session can be created for a future task; it only acts as a disposable courier/processor.
+- **Boundary:** Colab MCP is still the available binary-transfer path in this assistant environment, so a task needs a live or newly created temporary runtime. Its expiry no longer loses Drive authorization or requires the user to reconnect Drive. GPT Image still cannot consume the internal tool-returned image as an edit reference, so no exact-original GPT Image edit was performed in this verification.
+
+## Resume behavior
+
+1. Use the Cloudflare API connection to mint a short-lived ticket directly in `TOKEN_STORE` for either `latest-image` or `file-image`.
+2. Reuse a live Colab MCP runtime when present; otherwise create one automatically.
+3. Fetch the Worker ticket URL from the runtime; never put Drive bearer or refresh credentials in the runtime.
+4. For a source that must remain the original, pin its Drive file ID rather than choosing newest modified image.
+5. If the runtime expires, replace only the runtime/session. Do not reauthorize Google OAuth solely because Colab expired.
+
