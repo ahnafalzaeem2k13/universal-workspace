@@ -5,7 +5,8 @@
 <title>Temple of the Twin Dragons — Cinematic Preview</title>
 <style>
 :root{color-scheme:dark;--gold:#f1c77b;--ink:#070b12}*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--ink);font-family:Inter,ui-sans-serif,system-ui,-apple-system,Segoe UI,sans-serif}canvas{display:block;width:100%;height:100%}#hud{position:fixed;inset:0;pointer-events:none;color:#fff;transition:opacity .5s}#topbar{position:absolute;top:20px;left:22px;right:22px;display:flex;align-items:center;justify-content:space-between;gap:12px}#brand{font-size:11px;letter-spacing:.27em;color:#f5d9a3;text-transform:uppercase;text-shadow:0 2px 14px #000}#actions{display:flex;gap:9px;pointer-events:auto}button{border:1px solid #e8c88a66;background:#101722c9;color:#f8e8cb;padding:10px 15px;border-radius:999px;letter-spacing:.09em;font-size:10px;text-transform:uppercase;backdrop-filter:blur(12px);cursor:pointer}button:hover{background:#8b4b35;color:white;border-color:#e9c58c}#film-title{position:absolute;left:50%;top:49%;transform:translate(-50%,-50%);text-align:center;width:min(90vw,700px);opacity:0;transition:opacity .8s;text-shadow:0 5px 30px #000}#film-title strong{display:block;font-family:Georgia,serif;font-size:clamp(30px,6vw,66px);font-weight:400;letter-spacing:.12em;color:#f5dfb5}#film-title span{display:block;margin-top:12px;font-size:10px;letter-spacing:.36em;color:#e9d2aa;text-transform:uppercase}#caption{position:absolute;bottom:58px;left:50%;transform:translateX(-50%);font-family:Georgia,serif;font-size:clamp(13px,2vw,18px);letter-spacing:.16em;color:#f8e6c6;text-align:center;width:90%;text-shadow:0 2px 18px #000;opacity:.85}#progress{position:absolute;bottom:25px;left:5%;width:90%;height:2px;background:#ffffff35}#progress i{display:block;height:100%;width:0;background:#edc27c;box-shadow:0 0 12px #ffca78}#hint{position:absolute;right:24px;bottom:22px;font-size:9px;letter-spacing:.12em;color:#ffffff88}#endcard{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:18px 24px;border:1px solid #edca8b55;background:#080d16c9;border-radius:12px;opacity:0;pointer-events:none;text-align:center;backdrop-filter:blur(12px)}#endcard b{display:block;color:#f7d99f;font-family:Georgia,serif;font-size:24px;font-weight:400;margin-bottom:10px}#endcard button{pointer-events:auto}#hud.hidden{opacity:0;pointer-events:none}#hud.hidden #actions{pointer-events:none}#hud.film #actions{opacity:0;pointer-events:none}.film #film-title{opacity:1}.film #film-title{top:18%}.film #film-title strong{font-size:clamp(18px,3vw,28px)}@media(max-width:600px){#topbar{top:12px;left:12px;right:12px}button{padding:9px 11px;font-size:9px}#brand{font-size:9px}#caption{bottom:48px}#hint{display:none}}
-</style>
+
+#boot-screen{position:fixed;inset:0;z-index:20;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 32%,#d69a67 0%,#6d5360 34%,#172936 72%,#080d16 100%);color:#f7e6c5;text-align:center;padding:24px}#boot-screen:before,#boot-screen:after{content:"";position:absolute;left:-10%;right:-10%;bottom:-8%;height:62%;background:linear-gradient(145deg,#243c3b,#101c25);clip-path:polygon(0 75%,14% 35%,25% 62%,42% 12%,58% 64%,72% 25%,88% 67%,100% 42%,100% 100%,0 100%)}#boot-screen:after{height:43%;background:linear-gradient(120deg,#53634e,#172a2a);clip-path:polygon(0 55%,20% 20%,34% 60%,52% 5%,72% 58%,88% 25%,100% 52%,100% 100%,0 100%);opacity:.8}#boot-card{position:relative;z-index:2;max-width:540px;padding:28px 24px;border:1px solid #f4d39a66;border-radius:16px;background:#080d16b8;backdrop-filter:blur(10px);box-shadow:0 20px 80px #0008}#boot-card h1{font:clamp(24px,5vw,42px) Georgia,serif;letter-spacing:.08em;font-weight:400;margin:0 0 12px}#boot-card p{font-size:13px;line-height:1.6;color:#e7d4b7;margin:0}#boot-card button{margin-top:18px}#boot-screen.error #boot-status{color:#ffd0b9} </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"}}</script>
 </head>
 <body>
@@ -15,14 +16,17 @@
  <div id="caption">Where the clouds remember fire</div><div id="progress"><i id="bar"></i></div><div id="hint">DRAG TO ORBIT · SCROLL TO ZOOM · ESC TO EXIT FILM</div>
  <div id="endcard"><b>The mountain remembers.</b><button id="replay">Replay film</button></div>
 </div>
+<div id="boot-screen"><div id="boot-card"><h1>TEMPLE OF THE TWIN DRAGONS</h1><p id="boot-status">Preparing the mountain temple…</p><button onclick="location.reload()">Reload scene</button></div></div>
 <script type="module">
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+try {
+const THREE = await import('three');
+const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
 
 const $=id=>document.getElementById(id);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x9aa9ad);scene.fog=new THREE.FogExp2(0x9aa9ad,.017);
 const camera=new THREE.PerspectiveCamera(48,innerWidth/innerHeight,.1,180);camera.position.set(16,10,21);
 const renderer=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;document.body.appendChild(renderer.domElement);
+document.getElementById('boot-screen')?.remove();
 const controls=new OrbitControls(camera,renderer.domElement);controls.target.set(0,3,0);controls.enableDamping=true;controls.dampingFactor=.055;controls.maxPolarAngle=Math.PI*.48;controls.minDistance=8;controls.maxDistance=42;
 const mat=(color,roughness=.8,metalness=0,extra={})=>new THREE.MeshStandardMaterial({color,roughness,metalness,...extra});
 const stone=mat(0x555c59,1),darkStone=mat(0x343e3e,1),moss=mat(0x53684a,1),redWall=mat(0x8d3028,.82),roofMat=mat(0x5e2020,.58,.18),gold=mat(0xc99b4f,.38,.72),wood=mat(0x59392d,.92),leafMats=[mat(0xb84035,.9),mat(0xd35a43,.9),mat(0x8d2c31,.9),mat(0xe18a53,.9)];
@@ -144,5 +148,11 @@ function animate(now){requestAnimationFrame(animate);const dt=Math.min(.05,(now-
 }
 requestAnimationFrame(animate);
 window.addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+} catch (error) {
+  console.error('Twin Dragons startup failed:', error);
+  const boot = document.getElementById('boot-screen');
+  if (boot) { boot.classList.add('error'); const status = document.getElementById('boot-status');
+    if (status) status.textContent = 'The 3D scene could not start. The browser may be blocking the Three.js download or WebGL. Reload after checking your connection. Details: ' + (error?.message || 'unknown startup error'); }
+}
 </script>
 </body></html>
