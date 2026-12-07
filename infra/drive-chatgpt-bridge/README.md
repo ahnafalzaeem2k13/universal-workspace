@@ -38,11 +38,11 @@ All `/api/*` routes require the `Authorization: Bearer ...` header.
 | POST | `/api/uploads` | Create a resumable new-file upload session |
 | PUT | `/api/uploads/{uploadId}` | Send the next sequential upload chunk |
 | GET | `/api/uploads/{uploadId}` | Reconcile upload progress after a connection interruption |
-| POST | `/api/files/upload` | Multipart upload for an empty file |
+| POST | `/api/files/upload` | Multipart upload for small files up to 5 MiB (the client uses this for empty files) |
 
 ### Upload behavior
 
-- Resumable uploads accept file types based on the supplied MIME type and are capped at 5 TiB per file by this bridge. Google Drive storage quota and service limits still apply.
+- Resumable uploads accept file types based on the supplied MIME type and are capped at 5 TB per file by this bridge. Google Drive storage quota and service limits still apply.
 - Each upload request carries at most 8 MiB. Non-final chunks must be a multiple of 256 KiB.
 - Upload session records expire after 24 hours. The Colab client checks the server's committed offset after a failed chunk instead of blindly sending the same chunk again.
 - Each upload creates a **new Drive file**. Existing files are never overwritten by these endpoints.
@@ -51,7 +51,7 @@ All `/api/*` routes require the `Authorization: Bearer ...` header.
 
 ### Workspace export
 
-The export endpoint supports PDF, DOCX, XLSX, PPTX, text, CSV, ZIP and selected image formats where Google Drive supports that export for the source file type.
+The export endpoint supports PDF, DOCX, XLSX, PPTX, text, CSV, ZIP and selected image formats where Google Drive supports that export for the source file type. Google currently limits each exported file to 10 MB.
 
 ## Colab client
 
