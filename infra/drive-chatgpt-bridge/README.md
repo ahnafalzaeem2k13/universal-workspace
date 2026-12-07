@@ -91,10 +91,10 @@ The bridge transfers arbitrary Drive file bytes; it does not execute uploaded co
 
 - **APK:** inspect manifest, package metadata, permissions, signing certificate and embedded files statically. Do not install or run untrusted APKs in the file-processing workflow.
 - **ZIP:** list and extract with path-traversal, symlink and decompression-size protections.
-- **RAR/7z:** process only when the needed extraction library/tool is available in the Colab runtime; encrypted archives need the correct password.
+- **7z:** list archive entries with `py7zr`; extraction is not included in the starter notebook. **RAR:** requires a compatible external tool such as `unrar`/`unar`; no RAR extraction tool is bundled.
 - **PDF and Office:** parse supported formats; export Google Docs/Sheets/Slides first.
 - **Images:** inspect pixels, convert HEIC when dependencies are present, annotate and save a separate output.
-- **Audio/video:** inspect metadata and process only when suitable libraries/codecs are available in the runtime.
+- **Audio/video:** the notebook can inspect basic streams/metadata with `ffprobe` when available; decoding, transcription and frame-by-frame analysis require additional tools/models.
 - **Unknown binaries:** transfer and store as bytes; preview depends on a compatible parser.
 
 Processing-library availability is checked in the runtime when needed. This documentation does not claim every codec or archive tool is preinstalled.
@@ -103,7 +103,7 @@ Processing-library availability is checked in the runtime when needed. This docu
 
 Open the [Drive File Workspace notebook](https://colab.research.google.com/github/ahnafalzaeem2k13/universal-workspace/blob/main/infra/drive-chatgpt-bridge/Drive_File_Workspace.ipynb) in Colab. It installs optional parsers, loads the current client from GitHub, authenticates using a hidden prompt or a Colab Secret, lists files, downloads a selected file for inspection, and uploads a new output file.
 
-The notebook includes safe metadata/text/PDF/Office/image inspection, ZIP/APK directory listing, optional static APK metadata through Androguard, optional 7z listing, and optional audio/video metadata through `ffprobe`. RAR extraction depends on a compatible external backend. Archives are not extracted automatically, and APKs are never executed.
+The notebook includes metadata/text/PDF/Office/image inspection, ZIP/APK directory listing, optional bounded ZIP extraction (500 MiB total, 2,000 entries, no traversal or symlinks), optional static APK metadata through Androguard, 7z listing, and audio/video metadata through `ffprobe`. RAR extraction depends on an external backend and is not bundled. ZIP extraction is opt-in; APKs are never installed or executed.
 
 ## Cloudflare bindings
 
@@ -135,5 +135,7 @@ Google recommends resumable upload for large files and interrupted/mobile connec
 - No rename, move, overwrite, or delete endpoints are exposed.
 - Original files are preserved by default. Save processed results as separate new files.
 - Upload sessions expire automatically after 24 hours; an interrupted upload can be resumed only while the local source and session still exist.
-- The Worker and KV persist independently of Colab. Free Colab runtime availability and lifetime are not guaranteed.
+- The notebook renders image previews inside the Colab notebook. The current Colab MCP execution action returns text only, so those visual previews are not automatically embedded into this ChatGPT conversation; this does not require a ChatGPT attachment upload.
+
+The Worker and KV persist independently of Colab. Free Colab runtime availability and lifetime are not guaranteed.
 - This is not a direct, always-on native Google Drive connector inside Free-plan ChatGPT. The current route is Colab MCP → Worker → Google Drive.
