@@ -21,6 +21,9 @@
 
 ## Colab starter notebook
 
+- Notebook includes opt-in ZIP extraction protected by path traversal checks, symlink rejection, a 500 MiB expansion cap and a 2,000-entry cap. It only lists APK contents by default; APK execution is never performed. 7z is listed with `py7zr`; RAR needs a separate backend.
+- Image previews render in Colab. Current Colab MCP execution output is text-only, so images are not automatically passed into this chat as image inputs.
+
 - Added `Drive_File_Workspace.ipynb` with hidden credential input/Colab Secret support, browsing, download, basic format-aware inspection, and resumable upload examples.
 - The notebook JSON parsed and all six executable Python code cells compiled in the Colab runtime.
 
