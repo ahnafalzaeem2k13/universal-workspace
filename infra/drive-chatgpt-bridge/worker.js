@@ -372,7 +372,7 @@ export default {
         const encrypted = await env.TOKEN_STORE.get("google_oauth_tokens");
         if (encrypted) {
           const saved = await unseal(encrypted, env.TOKEN_ENCRYPTION_KEY);
-          uploadAuthorized = (saved.scope || "").split(/\\s+/).includes(DRIVE_FILE_SCOPE);
+          uploadAuthorized = (saved.scope || "").split(/\s+/).includes(DRIVE_FILE_SCOPE);
         }
       } catch {
         uploadAuthorized = false;
