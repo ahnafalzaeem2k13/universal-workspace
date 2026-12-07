@@ -207,6 +207,92 @@ async function serveSignedImagePreview(env, fileId, url) {
   return new Response(body, { status: 200, headers });
 }
 
+
+async function latestDriveImage(env, accessToken) {
+  let pageToken = null;
+  for (let page = 0; page < 100; page += 1) {
+    const params = new URLSearchParams({
+      q: "trashed=false",
+      orderBy: "modifiedTime desc",
+      pageSize: "100",
+      fields: "files(id,name,mimeType,size,modifiedTime),nextPageToken",
+      includeItemsFromAllDrives: "true",
+      supportsAllDrives: "true",
+    });
+    if (pageToken) params.set("pageToken", pageToken);
+
+    const response = await driveFetch("files?" + params.toString(), accessToken);
+    if (!response.ok) return { response: await driveError(response, "Latest-image search failed") };
+    const data = await response.json();
+    const file = (data.files || []).find((item) =>
+      String(item.mimeType || "").startsWith("image/"),
+    );
+    if (file) return { file };
+    pageToken = data.nextPageToken || null;
+    if (!pageToken) return { file: null };
+  }
+  return { file: null, limitReached: true };
+}
+
+async function serveAssistantLatestImage(env, ticket) {
+  const key = "assistant_once:" + ticket;
+  const raw = await env.TOKEN_STORE.get(key);
+  if (!raw) return json({ error: "Assistant read ticket is missing, expired, or already used" }, 403);
+
+  // Consume before touching Drive. KV deletion is eventually consistent, so the
+  // high-entropy ticket is also short-lived and restricted to this read-only action.
+  await env.TOKEN_STORE.delete(key);
+
+  let grant;
+  try {
+    grant = JSON.parse(raw);
+  } catch {
+    return json({ error: "Invalid assistant read ticket" }, 403);
+  }
+  if (
+    grant?.action !== "latest-image" ||
+    !Number.isSafeInteger(grant.expiresAt) ||
+    grant.expiresAt < Math.floor(Date.now() / 1000)
+  ) {
+    return json({ error: "Assistant read ticket is invalid or expired" }, 403);
+  }
+
+  const accessToken = await token(env);
+  const found = await latestDriveImage(env, accessToken);
+  if (found.response) return found.response;
+  if (!found.file) {
+    return json({ error: found.limitReached ? "Image search reached its safety page limit" : "No image found in Drive" }, 404);
+  }
+
+  const file = found.file;
+  const mimeType = safeMime(file.mimeType);
+  if (!mimeType.startsWith("image/")) return json({ error: "Latest Drive item is not an image" }, 415);
+  const size = Number(file.size || 0);
+  const maxBytes = 20 * 1024 * 1024;
+  if (size > maxBytes) return json({ error: "Latest image exceeds the 20 MiB assistant-transfer limit", size }, 413);
+
+  const response = await driveFetch(
+    "files/" + encodeURIComponent(file.id) + "?alt=media",
+    accessToken,
+  );
+  if (!response.ok) return driveError(response, "Latest-image download failed");
+
+  const cleanName = safeName(file.name || "drive-image").replace(/["\\]/g, "_");
+  const headers = new Headers({
+    "content-type": mimeType,
+    "content-disposition": 'inline; filename="' + cleanName + '"; filename*=UTF-8\'\'' + encodeURIComponent(file.name || "drive-image"),
+    "cache-control": "private, no-store, max-age=0",
+    "x-content-type-options": "nosniff",
+    "x-drive-file-id": file.id,
+    "x-drive-file-name": encodeURIComponent(file.name || ""),
+    "x-drive-modified-time": file.modifiedTime || "",
+  });
+  if (response.headers.get("content-length")) {
+    headers.set("content-length", response.headers.get("content-length"));
+  }
+  return new Response(response.body, { status: 200, headers });
+}
+
 function safeName(value) {
   if (typeof value !== "string") return "";
   return value
@@ -469,6 +555,16 @@ async function acceptUploadChunk(request, env, uploadId) {
 export default {
   async fetch(request, env) {
     const url = new URL(request.url);
+
+
+    const assistantLatestMatch = /^\/assistant\/latest-image\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+    if (assistantLatestMatch && request.method === "GET") {
+      try {
+        return await serveAssistantLatestImage(env, assistantLatestMatch[1]);
+      } catch (error) {
+        return json({ error: "Assistant image retrieval failed", details: String(error).slice(0, 200) }, 502);
+      }
+    }
 
     const publicPreviewMatch = /^\/preview\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
     if (publicPreviewMatch && request.method === "GET") {
