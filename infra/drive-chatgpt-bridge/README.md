@@ -1,83 +1,127 @@
-# Google Drive → ChatGPT bridge
+# Google Drive ↔ Colab file bridge
 
-This folder stores the source and usage notes for the read-only Google Drive bridge deployed as a Cloudflare Worker.
+This project provides a private file workspace between Google Drive and a temporary Google Colab runtime. ChatGPT can direct file operations through the available Colab MCP execution path without using conversation attachment uploads.
 
 ## Architecture
 
-- **Google Drive** is the private source of files.
-- **Cloudflare Worker** keeps the Google OAuth refresh token encrypted in KV and exposes authenticated read-only file listing and download endpoints.
-- **Colab MCP** is used as an on-demand client to call the Worker, convert supported image formats to JPEG previews, and pass the preview into ChatGPT for visual inspection.
-- **GitHub** stores this source code and documentation only. No OAuth client secret, refresh token, encryption key, or API bearer token belongs here.
+- **Google Drive** is the persistent source and destination for files.
+- **Cloudflare Worker** provides authenticated listing, downloads, Workspace exports, folder creation and new-file uploads. The Google refresh token is encrypted in Cloudflare KV.
+- **Colab** downloads only selected files, inspects or transforms them, and uploads derived outputs back to Drive. Colab runtimes are temporary.
+- **GitHub** stores source code and documentation. Credentials and data files do not belong here.
 
 ## Deployed service
 
 - Worker: `drive-chatgpt-bridge`
 - Base URL: `https://drive-chatgpt-bridge.ahnafalzaeem2k13-3e5.workers.dev`
-- Google OAuth scope: `https://www.googleapis.com/auth/drive.readonly`
 - OAuth callback: `https://drive-chatgpt-bridge.ahnafalzaeem2k13-3e5.workers.dev/oauth/callback`
-- KV namespace binding: `TOKEN_STORE` (the deployed namespace ID is configured in Cloudflare, not needed by callers).
+- Requested Google scopes:
+  - `https://www.googleapis.com/auth/drive.readonly`
+  - `https://www.googleapis.com/auth/drive.file`
+- KV binding: `TOKEN_STORE`
 
-## Endpoints
+**Authorization status:** Cloudflare is configured to request both scopes. The new `drive.file` permission does not become active until the Google account completes the new consent flow at `/oauth/start`. Existing read-only access is preserved if the user declines or Google does not grant every required scope.
 
-| Method | Path | Purpose | Authentication |
-|---|---|---|---|
-| GET | `/health` | Service status | No |
-| GET | `/oauth/start` | Start Google OAuth with PKCE | Browser flow |
-| GET | `/oauth/callback` | Complete OAuth and store encrypted refresh token | OAuth state |
-| GET | `/api/files?pageSize=1..100&pageToken=...` | List Drive files, newest first, with pagination | Bearer token |
-| GET | `/api/files?q=filename` | Search names using Drive `name contains` | Bearer token |
-| GET | `/api/files/{fileId}/download` | Download a Drive file (25 MiB configured limit) | Bearer token |
+## API
 
-The list endpoint accepts `pageToken` and returns `nextPageToken`; it includes accessible shared-drive items and supports filename search. The download endpoint enforces a 25 MiB cap even when the upstream omits `Content-Length`. It is intended for uploaded/binary files. Google Workspace-native documents may need Drive export support, which is not implemented yet.
+All `/api/*` routes require the `Authorization: Bearer ...` header.
 
-## Cloudflare bindings
+| Method | Path | Purpose |
+|---|---|---|
+| GET | `/health` | Public service and limits status |
+| GET | `/oauth/start` | Start Google OAuth with PKCE |
+| GET | `/oauth/callback` | Validate required scopes and save encrypted refresh token |
+| GET | `/api/files?pageSize=1..100&pageToken=...` | List files newest-first, with pagination |
+| GET | `/api/files?q=filename` | Search file names |
+| GET | `/api/files/{id}/download` | Stream a binary file; optional HTTP Range support |
+| GET | `/api/files/{id}/export?mimeType=...` | Export a Google Workspace-native file |
+| POST | `/api/folders` | Create a new folder |
+| POST | `/api/uploads` | Create a resumable new-file upload session |
+| PUT | `/api/uploads/{uploadId}` | Send the next sequential upload chunk |
+| GET | `/api/uploads/{uploadId}` | Reconcile upload progress after a connection interruption |
+| POST | `/api/files/upload` | Multipart upload for an empty file |
 
-Non-secret variables:
-- `CLIENT_ID`
-- `REDIRECT_URI`
-- `DRIVE_SCOPE`
+### Upload behavior
 
-Secret bindings (never commit their values):
-- `CLIENT_SECRET` — Google OAuth client secret
-- `TOKEN_ENCRYPTION_KEY` — base64-encoded 32-byte AES-GCM key
-- `API_BEARER_TOKEN` — random 32-byte API authentication token
+- Resumable uploads accept file types based on the supplied MIME type and are capped at 5 TiB per file by this bridge. Google Drive storage quota and service limits still apply.
+- Each upload request carries at most 8 MiB. Non-final chunks must be a multiple of 256 KiB.
+- Upload session records expire after 24 hours. The Colab client checks the server's committed offset after a failed chunk instead of blindly sending the same chunk again.
+- Each upload creates a **new Drive file**. Existing files are never overwritten by these endpoints.
+- Creating a child inside a pre-existing folder may require that folder to be accessible to this app. Upload to Drive root if Google rejects the chosen parent folder.
+- Downloads are streamed and capped at 1 GiB per request. The Python client writes to a temporary file and only renames it to the destination after a complete download.
 
-KV binding:
-- `TOKEN_STORE` — holds OAuth state and the encrypted Google refresh token.
+### Workspace export
 
-**Do not change `TOKEN_ENCRYPTION_KEY` while the existing encrypted refresh token is stored in KV.** Changing it makes the existing token unreadable; a new Google OAuth authorization would then be required.
+The export endpoint supports PDF, DOCX, XLSX, PPTX, text, CSV, ZIP and selected image formats where Google Drive supports that export for the source file type.
 
 ## Colab client
 
-Install dependencies in a Colab runtime:
+Install dependencies:
 
 ```python
 !pip -q install requests pillow pillow-heif
 ```
 
-Set the API base URL and bearer token in the runtime environment, then use `colab_client.py`:
+Load `colab_client.py` from this repository into the runtime, then set the bridge URL and bearer token privately (for example, from a private runtime secret). Never hard-code or print the token.
 
 ```python
-import os
-os.environ["DRIVE_BRIDGE_URL"] = "https://drive-chatgpt-bridge.ahnafalzaeem2k13-3e5.workers.dev"
-# Supply DRIVE_BRIDGE_TOKEN from a private secret store; never hard-code it in a notebook or commit it.
-
 from colab_client import DriveBridgeClient
+
 bridge = DriveBridgeClient.from_env()
-page = bridge.list_files(page_size=100)
-for file in page["files"]:
-    print(file["name"], file["mimeType"], file.get("modifiedTime"))
+
+# Browse all pages
+files = bridge.list_all_files()
+for item in files:
+    print(item["name"], item["mimeType"], item.get("size"))
+
+# Download without overwriting an existing local file
+bridge.download_file("DRIVE_FILE_ID", "/content/input/archive.zip")
+
+# Inspect/process locally, then write a new output file
+# bridge.upload_file("/content/output/annotated.jpg")
+
+# Export a Google Doc to PDF
+# bridge.export_file("GOOGLE_DOC_ID", "/content/export.pdf")
 ```
 
-## Durability and limits
+The client also exposes `create_folder()` and `upload_file()`. Uploads resume from the committed server offset after network interruptions. The client does not overwrite an existing local download destination.
 
-The Cloudflare Worker and encrypted KV record persist independently of Colab. The Colab runtime/session is temporary; the workflow should create or reuse a runtime on demand rather than relying on one session staying alive. Free Colab does not guarantee a fixed runtime lifetime or availability.
+## File handling
 
-ChatGPT's native custom-MCP connection support is plan-limited; this current workflow uses the available Colab MCP execution path instead. This is not a direct, always-on Google Drive connector inside ChatGPT.
+The bridge transfers arbitrary Drive file bytes; it does not execute uploaded content.
 
-## Safety
+- **APK:** inspect manifest, package metadata, permissions, signing certificate and embedded files statically. Do not install or run untrusted APKs in the file-processing workflow.
+- **ZIP:** list and extract with path-traversal, symlink and decompression-size protections.
+- **RAR/7z:** process only when the needed extraction library/tool is available in the Colab runtime; encrypted archives need the correct password.
+- **PDF and Office:** parse supported formats; export Google Docs/Sheets/Slides first.
+- **Images:** inspect pixels, convert HEIC when dependencies are present, annotate and save a separate output.
+- **Audio/video:** inspect metadata and process only when suitable libraries/codecs are available in the runtime.
+- **Unknown binaries:** transfer and store as bytes; preview depends on a compatible parser.
 
-- Read-only Google Drive scope; no upload, move, edit, or delete routes are exposed.
-- All `/api/*` routes require the Worker bearer secret.
-- Never paste credentials into conversation, notebooks, source control, or logs.
-- Keep source files unchanged; save transformations as new files.
+Processing-library availability is checked in the runtime when needed. This documentation does not claim every codec or archive tool is preinstalled.
+
+## Cloudflare bindings
+
+Non-secret variables:
+- `CLIENT_ID`
+- `DRIVE_SCOPE`
+- `REDIRECT_URI`
+
+Secret bindings (never commit values):
+- `CLIENT_SECRET`
+- `TOKEN_ENCRYPTION_KEY`
+- `API_BEARER_TOKEN`
+
+KV:
+- `TOKEN_STORE`
+
+**Do not change `TOKEN_ENCRYPTION_KEY` while the encrypted OAuth refresh token remains in KV.** Changing it makes the stored token unreadable and requires fresh Google authorization.
+
+## Reliability and security
+
+- OAuth uses state and PKCE. The refresh token is encrypted with AES-GCM before it is stored in KV.
+- The bearer token protects all API routes. The resumable Google upload URL is stored server-side in KV and is not returned to the client.
+- No rename, move, overwrite, or delete endpoints are exposed.
+- Original files are preserved by default. Save processed results as separate new files.
+- Upload sessions expire automatically after 24 hours; an interrupted upload can be resumed only while the local source and session still exist.
+- The Worker and KV persist independently of Colab. Free Colab runtime availability and lifetime are not guaranteed.
+- This is not a direct, always-on native Google Drive connector inside Free-plan ChatGPT. The current route is Colab MCP → Worker → Google Drive.
