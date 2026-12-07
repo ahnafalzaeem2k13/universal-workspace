@@ -114,7 +114,7 @@ async function previewSignature(fileId, expiresAt, secret) {
   const signature = await crypto.subtle.sign(
     "HMAC",
     key,
-    new TextEncoder().encode(fileId + "\\n" + String(expiresAt)),
+    new TextEncoder().encode(fileId + "\n" + String(expiresAt)),
   );
   return b64url(signature);
 }
@@ -132,7 +132,7 @@ async function verifyPreviewSignature(fileId, expiresAt, signature, secret) {
       "HMAC",
       key,
       fromB64url(signature),
-      new TextEncoder().encode(fileId + "\\n" + String(expiresAt)),
+      new TextEncoder().encode(fileId + "\n" + String(expiresAt)),
     );
   } catch {
     return false;
@@ -210,7 +210,7 @@ async function serveSignedImagePreview(env, fileId, url) {
 function safeName(value) {
   if (typeof value !== "string") return "";
   return value
-    .replace(/[\\/\u0000-\u001f\u007f]/g, "_")
+    .replace(/[\/\u0000-\u001f\u007f]/g, "_")
     .trim()
     .slice(0, 240);
 }
@@ -470,7 +470,7 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    const publicPreviewMatch = /^\\/preview\\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
+    const publicPreviewMatch = /^\/preview\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
     if (publicPreviewMatch && request.method === "GET") {
       try {
         return await serveSignedImagePreview(env, publicPreviewMatch[1], url);
@@ -590,7 +590,7 @@ export default {
     }
 
     const uploadMatch = /^\/api\/uploads\/([A-Za-z0-9_-]+)$/.exec(url.pathname);
-    const previewLinkMatch = /^\\/api\\/files\\/([A-Za-z0-9_-]+)\\/preview-link$/.exec(url.pathname);
+    const previewLinkMatch = /^\/api\/files\/([A-Za-z0-9_-]+)\/preview-link$/.exec(url.pathname);
     const downloadMatch = /^\/api\/files\/([A-Za-z0-9_-]+)\/download$/.exec(url.pathname);
     const exportMatch = /^\/api\/files\/([A-Za-z0-9_-]+)\/export$/.exec(url.pathname);
 
@@ -604,7 +604,7 @@ export default {
         let driveQuery = "trashed=false";
 
         if (query) {
-          const escaped = query.replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+          const escaped = query.replace(/\/g, "\\\\").replace(/'/g, "\\'");
           driveQuery += " and name contains '" + escaped + "'";
         }
 
